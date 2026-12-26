@@ -58,6 +58,7 @@ Run setup inside the project. Only you can start it.
 | --- | --- | --- |
 | Set up this project | `/assent:setup` | `$assent:setup` |
 | Propose lessons before `/clear` | `/assent:learnings` | `$assent:learnings` |
+| Finish an update of the core | `/assent:update-core` | `$assent:update-core` |
 
 Choose where each agent writes plans, the full test command and timeout, and any alternative spellings of `git` and `gh` on this machine. Setup shows you each proposed file change, waits for approval, then writes the files and runs the settings and key checks.
 
@@ -118,7 +119,9 @@ The hook tells both clients about a missing core copy and tells Claude Code if i
 On screen, you'll see pending core changes, affected local rules, missing files, copy or hook failures, and an older installed plugin. For example:
 
 ```text
-assent: the core's copy went from 0.22.0.121 to 0.23.0.122 and is not committed yet.
+assent: the core was updated from 0.22.0.121 to 0.23.0.122.
+  To finish the update, type /assent:update-core and send it.
+  The agent then asks you about 2 local rules that may need a change, and prepares the commit.
   What changed: .assent/core/CHANGES.md
 ```
 

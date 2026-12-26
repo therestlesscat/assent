@@ -245,6 +245,13 @@ class Sh(unittest.TestCase):
                 self.assertEqual((r.returncode, r.stderr, json.loads(r.stdout or "null")), (0, b"", OFF_JSON if says else None))
         self.assertFalse(os.path.exists(self.mark), "git was started")
 
+    def test_no_python_a_link_into_a_project_is_followed(self):  # as lib/load.py sees the folder (#110)
+        sub, _ = project(self.tmp.name, "linked", ".assent/WORKFLOW.md")
+        os.symlink(sub, os.path.join(self.folder("outside"), "link"))
+        r = subprocess.run(["/bin/sh", "-c", 'cd "$1" && exec /bin/sh "$2" load', "sh", os.path.join(self.tmp.name, "outside", "link"),
+                            os.path.join(self.root, "hooks", "run.sh")], capture_output=True, timeout=60, env={"PATH": self.folder("empty")})
+        self.assertEqual((r.returncode, json.loads(r.stdout or "null")), (0, OFF_JSON), r.stderr)
+
     def test_no_python_a_plugin_command_says_so_and_exits_3(self):
         for name in ("check-settings", "check-keys"):
             with self.subTest(name=name):

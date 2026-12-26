@@ -525,8 +525,13 @@ class Replace(unittest.TestCase):
         left = [n for _, _, names in os.walk(os.path.join(self.root, ".assent")) for n in names if n.endswith(".tmp")]
         self.assertEqual(left, [])
 
-    UPDATED = ["assent: the core's copy went from 0.1.0 to 0.2.0 and is not committed yet.",
-               "  What changed: .assent/core/CHANGES.md"]
+    ONE, TWO = (f"asks you about {n} that may need a change" for n in ("1 local rule", "2 local rules"))
+    NONE, COMMIT = f"raises the version in {LOCAL}, as no local rule names what changed", "prepares the commit"
+
+    def update(self, codex, *does, what="the core was updated from 0.1.0 to 0.2.0."):
+        """The lines on screen (#111): what happened, the command as the agent has it typed, and what the agent then does."""
+        return [f"assent: {what}", f"  To finish the update, type {'$' if codex else '/'}assent:update-core and send it.",
+                f"  The agent then {', and '.join(does)}.", f"  What changed: {self.CHANGES}"]
 
     def in_git(self, *args):
         subprocess.run(["git", "-C", self.root, "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
@@ -551,10 +556,10 @@ class Replace(unittest.TestCase):
             with self.subTest(codex=codex):
                 self.versions("0.2.0", "0.1.0")
                 self.commit()
-                self.assertEqual(self.shown(codex), self.UPDATED)
-                self.assertEqual(self.shown(codex), self.UPDATED)
-                self.in_git("add", "--", ".assent")
-                self.assertEqual(self.shown(codex), self.UPDATED)
+                for step in (lambda: None, lambda: None, lambda: self.in_git("add", "--", ".assent")):
+                    step()
+                    self.assertEqual(self.shown(codex), self.update(codex, self.COMMIT))
+                    self.assertNotIn("update-core", self.session)  # the owner's alone: the command holds its steps
                 self.commit()
                 self.assertEqual(self.shown(codex), [])
 
@@ -1134,6 +1139,7 @@ class UpdateCheck(unittest.TestCase):
         r = subprocess.run(["sh", os.path.join(self.plugin, "hooks", "run.sh"), "load"],
                            input=json.dumps({"cwd": self.root}), capture_output=True, text=True, timeout=60, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.answer = json.loads(r.stdout or "{}")
         return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if codex else context(r.stdout)
 
     def test_a_rule_proposed_under_the_former_name_is_listed(self):  # #102
@@ -1326,6 +1332,7 @@ class UpdateCheck(unittest.TestCase):
         self.write(self.root, "plugin/core/CHANGES.md", self.LOG)
         self.assertIn("- localrule.4.oneline names rule.learnings, changed in 0.2.0.", self.listed())
         self.assertIn(" read rule.coreupdate in plugin/core/WORKFLOW.md, then ", self.listed()[0])
+        self.assertIn("\n  What changed: plugin/core/CHANGES.md", self.answer["systemMessage"])
 
     def test_a_copys_changelog_wins_over_the_cores_own(self):
         self.project()
@@ -1340,7 +1347,7 @@ class Shown(Replace):
     """#69: what is shown to the owner and what is not. The project is committed first, so what git holds a
     change to is what the case changed."""
 
-    CHANGED = "assent: the core's copy, .assent/core/, has changes that are not committed yet."
+    CHANGED = "assent: the core's copy, .assent/core/, has changes that are not committed yet. Commit them, or ask the agent to."
 
     def test_nothing_else_uncommitted_is_shown(self):
         self.versions("0.2.0", "0.2.0")
@@ -1353,6 +1360,12 @@ class Shown(Replace):
         self.versions("0.2.0", "0.2.0")
         self.commit()
         self.write(self.root, self.RUN, "Edited.\n")
+        self.assertEqual(self.shown(), [self.CHANGED])
+
+    def test_a_copy_put_back_to_an_older_version_is_not_called_an_update(self):
+        self.versions("0.1.0", "0.2.0")
+        self.commit()
+        self.write(self.root, COPY, self.core("0.1.0", "Old rules.\n"))
         self.assertEqual(self.shown(), [self.CHANGED])
 
     def test_a_copy_never_committed_is_shown(self):
@@ -1396,18 +1409,22 @@ class Shown(Replace):
 
     def test_local_rules_to_settle_are_counted(self):
         rules = "# Local workflow\n\nCore: 0.1.0, the copy.\n\n## 1. Take the issue\n\n"
-        raises = f" the `Core:` line in {LOCAL}."
-        for body, line in ((rules + UpdateCheck.RULES, "2 local rules may need a change for core 0.2.0. The agent puts each to you, then raises"),
-                           (rules + UpdateCheck.RULES.split("\n")[0] + "\n", "1 local rule may need a change for core 0.2.0. The agent puts each to you, then raises"),
-                           (rules, "no local rule names what core 0.2.0 changed. On your yes the agent raises")):
-            with self.subTest(line=line):
-                self.versions("0.2.0", "0.2.0")
-                self.write(self.root, self.CHANGES, UpdateCheck.LOG)
-                self.write(self.root, LOCAL, body)
-                self.commit()
-                self.assertEqual(self.shown(), [f"assent: {line}{raises}"])
-                self.write(self.root, self.RUN, f"Edited: {line}\n")
-                self.assertEqual(self.shown()[1:], [f"assent: {line}{raises} Commit that file together with the core's copy."])
+        checked = "the core is 0.2.0, and this project's local rules were last checked against 0.1.0."
+        for codex in (False, True):
+            for body, does in ((rules + UpdateCheck.RULES, self.TWO), (rules + UpdateCheck.RULES.split("\n")[0] + "\n", self.ONE),
+                               (rules, self.NONE)):
+                with self.subTest(codex=codex, does=does):
+                    self.versions("0.2.0", "0.1.0")  # the update itself: one message, with the rules and the commit
+                    self.write(self.plugin, "core/CHANGES.md", UpdateCheck.LOG)
+                    self.write(self.root, LOCAL, body)
+                    self.commit()
+                    self.assertEqual(self.shown(codex), self.update(codex, does, self.COMMIT))
+                    self.assertEqual(self.shown(codex), self.update(codex, does, self.COMMIT))
+                    self.commit()  # committed, the rules still to settle: no commit is named
+                    self.assertEqual(self.shown(codex), self.update(codex, does, what=checked))
+                    self.write(self.root, self.RUN, f"Edited: {does} {codex}\n")
+                    self.assertEqual(self.shown(codex), self.update(codex, does, self.COMMIT, what=checked))
+                    self.assertNotIn("update-core", self.session)
 
     def test_files_that_are_missing_or_unreadable_are_shown(self):
         self.versions("0.2.0", "0.2.0")
@@ -1417,6 +1434,7 @@ class Shown(Replace):
         self.assertEqual(self.shown(), [f"assent: {self.CHANGES} is missing, so the local rules core 0.2.0 may have made stale cannot be listed: run setup again."])
         self.write(self.root, LOCAL, "# Local workflow\n")
         self.assertIn("names no core version", "\n".join(self.shown()))
+        self.assertNotIn("update-core", "\n".join(self.shown()))  # nothing was updated: no command is named
         self.write(self.root, SET, json.dumps({"adapters": {"testrun": {"name": "none"}}}))
         os.remove(os.path.join(self.root, LOCAL))
         got = "\n".join(self.shown(True))
@@ -1431,7 +1449,7 @@ class Shown(Replace):
         self.write(self.plugin, "lib/load.py", self.read_plugin("lib/load.py").replace(
             "    gaps = note(codex, setup)\n", "    raise KeyError\n", 1))
         failed = "assent: the loading hook failed (KeyError) and stopped part way, so it may not have done all its work at this start."
-        self.assertEqual(self.shown(), self.UPDATED + [failed])
+        self.assertEqual(self.shown(), self.update(False, self.COMMIT) + [failed])
         self.assertEqual(self.session, failed + "\n")
 
     def test_the_hooks_own_failure_is_not_shown_where_the_project_is_not_set_up(self):

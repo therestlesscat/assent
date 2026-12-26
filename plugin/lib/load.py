@@ -125,19 +125,17 @@ def show(line):
 
 
 def uncommitted():
-    """The line on a copy of the core git holds a change to, or None: where it is committed, git-ignored, or in no
-    git repository. The committed copy's version says what the change is. None too for a copy that is missing, or
-    that this plugin's newer core could not replace: that one is not to be committed. Git gets SLOW seconds a
-    call, as the hook has 30 in all, and in Codex a session gets the core from it."""
+    """(the committed copy's version, the copy's) where git holds a change to the copy of the core, the first None where
+    the copy's is not newer or none is committed; None where the copy is committed, git-ignored, or in no git repository,
+    and for a copy that is missing, or that this plugin's newer core could not replace: that one is not to be
+    committed. Git gets SLOW seconds a call, as the hook has 30 in all, and in Codex a session gets the core from it."""
     have, carry = version(COPY), version(os.path.join(PLUGIN, "core", "WORKFLOW.md"))
     if not have or (carry and newer(carry, have)):
         return None
     if not git("--no-optional-locks", "status", "--porcelain", "--untracked-files=normal", "--", FOLDER, timeout=SLOW):
         return None
     was = VERSION.match((git("show", f"HEAD:{COPY}", timeout=SLOW) or "").split("\n", 1)[0].rstrip("\r"))
-    if was and was.group(1) != have:
-        return f"the core's copy went from {was.group(1)} to {have} and is not committed yet.\n  What changed: {CHANGES}"
-    return f"the core's copy, {FOLDER}/, has changes that are not committed yet."
+    return (was.group(1) if was and newer(have, was.group(1)) else None), have
 
 
 def git(*args, timeout=30):
@@ -339,15 +337,35 @@ def local_items(local):
     return [(name, body) for name, body in items]
 
 
-def update_check(room, pending):
+def next_step(pending, behind, codex):
+    """What finishes an update of the core, for the owner (#111): what happened, the command to type, and what the agent
+    then does. `pending` is uncommitted()'s answer; `behind`, where the local workflow was last checked against an older core, is
+    (that core, this one, how many local rules may need a change). None where nothing is left to do."""
+    if not behind and not (pending and pending[0]):
+        return pending and f"the core's copy, {FOLDER}/, has changes that are not committed yet. Commit them, or ask the agent to."
+    does = []
+    if behind and behind[2]:
+        does.append(f"asks you about {behind[2]} local rule{'s' if behind[2] > 1 else ''} that may need a change")
+    elif behind:
+        does.append(f"raises the version in {LOCAL}, as no local rule names what changed")
+    if pending:
+        does.append("prepares the commit")
+    what = (f"the core was updated from {pending[0]} to {pending[1]}." if pending and pending[0] else
+            f"the core is {behind[1]}, and this project's local rules were last checked against {behind[0]}.")
+    return (f"{what}\n  To finish the update, type {'$' if codex else '/'}assent:update-core and send it."
+            f"\n  The agent then {', and '.join(does)}.\n  What changed: {CHANGES if os.path.isfile(COPY) else OWN_CHANGES}")
+
+
+def update_check(room):
     """The local rules a core newer than the local workflow's `Core:` line may have made stale (#5, part 3),
-    as lines for the note, cut to `room` characters with one line saying how many more there are."""
+    as lines for the note, cut to `room` characters with one line saying how many more there are; and next_step()'s
+    `behind`, or None."""
     core = COPY if os.path.isfile(COPY) or not root_core() else OWN
     log = CHANGES if core == COPY else OWN_CHANGES
     have = version(core)
     local = text(LOCAL)
     if not have or local is None:
-        return []
+        return [], None
     header = None
     for line in local.split("\n")[:20]:
         m = HEADER.match(line.rstrip("\r"))
@@ -359,14 +377,14 @@ def update_check(room, pending):
              "to add it.")
         return [f"{LOCAL} has no `Core:` line in its first 20 lines, so the rules a newer core may have made stale "
                 f"cannot be listed: once its rules are checked against core {have}, add the line `Core: {have}` "
-                "under its title, on the owner's yes."]
+                "under its title, on the owner's yes."], None
     if not newer(have, header):
-        return []
+        return [], None
     changelog = text(log)
     if changelog is None:
         show(f"{log} is missing, so the local rules core {have} may have made stale cannot be listed: run setup again.")
         return [f"{log}, the core's changelog, is missing, so the local rules core {have} may have made stale since "
-                f"{header} cannot be listed."]
+                f"{header} cannot be listed."], None
     keys, issues = changed_keys(changelog, header, have)
     found = []
     for name, body in local_items(local):
@@ -385,13 +403,10 @@ def update_check(room, pending):
         if parts:
             found.append(f"- {name} " + "; and ".join(parts) + ".")
     head = (f"this project's local workflow was last checked against core {header}, and the core is {have}. ")
-    rules = (f"{len(found)} local rule{'s' if len(found) > 1 else ''} may need a change for core {have}. The agent puts "
-             "each to you, then raises" if found else
-             f"no local rule names what core {have} changed. On your yes the agent raises")
-    show(f"{rules} the `Core:` line in {LOCAL}." + (" Commit that file together with the core's copy." if pending else ""))
+    behind = (header, have, len(found))
     if not found:
         return [head + f"No local rule names what changed: raise its `Core:` line to {have} on the owner's yes "
-                "(rule.coreupdate)."]
+                "(rule.coreupdate)."], behind
     head += (f"Before any other work, read rule.coreupdate in {core}, then put each local rule below to the owner as it says: "
              "as remove, keep or reword, with the changelog line that named it. Offer remove only where you can say when "
              "the local rule is needed and where the core says it at that moment, and say both. Then raise its `Core:` "
@@ -406,7 +421,7 @@ def update_check(room, pending):
             break
         lines.append(line)
         used += len(line) + 1
-    return [head + "\n" + "\n".join(lines)]
+    return [head + "\n" + "\n".join(lines)], behind
 
 
 def ours(name):
@@ -572,12 +587,16 @@ def run():
         check = f"run sh \"{root_env}/scripts/check-settings\" in the project"
     said = replace_copy(codex, setup)
     pending = uncommitted()
-    if pending:
-        show(pending)
+    at = len(SHOWN)
+    if pending:  # said at once, so that a fault below does not take it, and again in full once the local rules are read
+        show(next_step(pending, None, codex))
     gaps = note(codex, setup)
     # What the note already holds, as Claude Code is given it: the update check takes what room is left.
     used = sum(len("assent: ") + len(s) + 1 for s in gaps + said)
-    said += update_check(CAP - used, pending)
+    rules, behind = update_check(CAP - used)
+    if behind:
+        SHOWN[at:at + bool(pending)] = [next_step(pending, behind, codex)]
+    said += rules
     # Claude Code loads the files itself: the note alone.
     context = handed(gaps + said, setup, check) if codex else "".join(f"assent: {s}\n" for s in gaps + said)
     answer(context)
