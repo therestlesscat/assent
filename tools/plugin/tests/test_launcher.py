@@ -46,6 +46,43 @@ def plugin(tmp):
     return os.path.join(tmp, "plugin")
 
 
+# A project's files by which it counts as set up, each alone, and folders that do not: none, and one another branch left.
+MARKS = [f"{folder}/{name}" for folder in (".assent", ".reverse-ponytail") for name in ("WORKFLOW.md", "settings.json", "core/WORKFLOW.md")]
+NOT_SET_UP = ["README.md", ".assent/settings.local.json"]
+
+
+def project(tmp, name, file):
+    """A git project holding `file` alone and an empty subfolder; the subfolder's path and the project's."""
+    top = os.path.join(tmp, name)
+    os.makedirs(os.path.join(top, "sub", "deep"))
+    os.makedirs(os.path.dirname(os.path.join(top, file)), exist_ok=True)
+    with open(os.path.join(top, file), "w", encoding="utf-8") as f:
+        f.write("x\n")
+    subprocess.run(["git", "init", "-q", top], check=True, timeout=60)
+    return os.path.join(top, "sub", "deep"), top
+
+
+# Where a session can start, and whether it is in a project that is set up: `file` is in the outer folder.
+KINDS = [(".assent/WORKFLOW.md", "top", True), (".assent/WORKFLOW.md", "subfolder", True), ("README.md", "subfolder", False),
+         (".assent/WORKFLOW.md", "worktree", True), (".assent/WORKFLOW.md", "nested", True),
+         (".assent/WORKFLOW.md", "no repository", True), (".assent/WORKFLOW.md", "no repository, subfolder", True),
+         ("README.md", "no repository, subfolder", False)]
+
+
+def kinds(tmp, name, file, kind):
+    """The folder a session starts in, for one of KINDS: a worktree's .git is a file, a nested project has one of its own."""
+    sub, top = project(tmp, name, file)
+    git = os.path.join(top, ".git")
+    if kind == "nested":
+        os.mkdir(os.path.join(top, "sub", ".git"))
+    elif kind == "worktree" or kind.startswith("no repository"):
+        shutil.rmtree(git)
+        if kind == "worktree":
+            with open(git, "w", encoding="utf-8") as f:
+                f.write("gitdir: elsewhere\n")
+    return top if kind in ("top", "no repository") else sub
+
+
 def script(path, body):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -73,7 +110,7 @@ class Sh(unittest.TestCase):
     def link(self, folder, name, target=sys.executable):
         os.symlink(target, os.path.join(self.folder(folder), name))
 
-    def run_sh(self, *args, path_dirs=(), stdin=INPUT, env=None):
+    def run_sh(self, *args, path_dirs=(), stdin=INPUT, env=None, cwd=ROOT):
         """run.sh with a PATH of the case's folders, then one holding readlink, which every system the
         launcher runs on has, and no Python."""
         system = self.folder("system")
@@ -82,7 +119,7 @@ class Sh(unittest.TestCase):
         e = {"PATH": os.pathsep.join([os.path.join(self.tmp.name, d) for d in path_dirs] + [system]), "LANG": "C.UTF-8"}
         e.update(env or {})
         return subprocess.run(["/bin/sh", os.path.join(self.root, "hooks", "run.sh"), *args],
-                              input=stdin.encode("utf-8"), capture_output=True, timeout=60, env=e)
+                              input=stdin.encode("utf-8"), capture_output=True, timeout=60, env=e, cwd=cwd)
 
     def report(self, r):
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -185,10 +222,33 @@ class Sh(unittest.TestCase):
         self.assertEqual(r.stdout.decode("utf-8").count("\n"), 1)
         self.assertEqual(json.loads(r.stdout), OFF_JSON)
 
+    def test_no_python_is_said_only_where_the_project_is_set_up(self):
+        self.link("git", "git", shutil.which("git"))
+        for n, file in enumerate(MARKS + NOT_SET_UP):
+            for where in project(self.tmp.name, f"p{n}", file):
+                with self.subTest(file=file, where=where):
+                    r = self.run_sh("load", path_dirs=["git"], cwd=where)
+                    self.assertEqual((r.returncode, r.stderr), (0, b""))
+                    self.assertEqual(json.loads(r.stdout or "null"), OFF_JSON if file in MARKS else None)
+
+    def test_no_python_and_no_git_the_folder_itself_is_looked_at(self):
+        for n, file in enumerate((".assent/WORKFLOW.md", "README.md")):
+            with self.subTest(file=file):
+                r = self.run_sh("load", path_dirs=["empty"], cwd=project(self.tmp.name, f"p{n}", file)[1])
+                self.assertEqual((r.returncode, r.stderr, json.loads(r.stdout or "null")), (0, b"", None if n else OFF_JSON))
+
+    def test_no_python_the_project_is_told_without_starting_git(self):  # macOS's own git can offer an install
+        script(os.path.join(self.tmp.name, "fake", "git"), f": > '{self.mark}'\nexit 1\n")
+        for n, (file, kind, says) in enumerate(KINDS):
+            with self.subTest(file=file, kind=kind):
+                r = self.run_sh("load", path_dirs=["fake"], cwd=kinds(self.tmp.name, f"k [{n}] é", file, kind))
+                self.assertEqual((r.returncode, r.stderr, json.loads(r.stdout or "null")), (0, b"", OFF_JSON if says else None))
+        self.assertFalse(os.path.exists(self.mark), "git was started")
+
     def test_no_python_a_plugin_command_says_so_and_exits_3(self):
         for name in ("check-settings", "check-keys"):
             with self.subTest(name=name):
-                r = self.run_sh(name, path_dirs=["empty"])
+                r = self.run_sh(name, path_dirs=["empty"], cwd=self.tmp.name)  # a folder that is not set up (#110)
                 self.assertEqual((r.returncode, r.stdout, r.stderr.decode("utf-8")), (3, b"", OFF + "\n"))
 
 
@@ -248,7 +308,7 @@ class PowerShell(unittest.TestCase):
             f.write("@echo off\n" + body)
         return os.path.join(self.tmp.name, folder)
 
-    def run_ps(self, *args, path_dirs=(), stdin=INPUT, fsutil=None):
+    def run_ps(self, *args, path_dirs=(), stdin=INPUT, fsutil=None, cwd=ROOT):
         wrapper = os.path.join(self.tmp.name, "wrapper.ps1")
         lines = [f"$env:PATH = '{';'.join(path_dirs)}'"]
         if fsutil is not None:
@@ -262,7 +322,7 @@ class PowerShell(unittest.TestCase):
         with open(wrapper, "w", encoding="utf-8-sig") as f:
             f.write("\n".join(lines) + "\n")
         return subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", self.win(wrapper)],
-                              input=stdin.encode("utf-8"), capture_output=True, timeout=120)
+                              input=stdin.encode("utf-8"), capture_output=True, timeout=120, cwd=cwd)
 
     def report(self, r):
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -348,8 +408,34 @@ class PowerShell(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertEqual(json.loads(r.stdout), OFF_JSON)
 
+    def test_no_python_is_said_only_where_the_project_is_set_up(self):
+        git = subprocess.run(["powershell.exe", "-NoProfile", "-Command", "(Get-Command git -CommandType Application)[0].Source"],
+                             capture_output=True, text=True, timeout=120).stdout.strip()
+        if not git:
+            self.skipTest("no git on Windows")
+        for n, file in enumerate(MARKS + NOT_SET_UP):
+            for where in project(self.tmp.name, f"é{n}", file):
+                with self.subTest(file=file, where=where):
+                    r = self.run_ps("load", path_dirs=[ntpath.dirname(git), SYSTEM32], cwd=where)
+                    self.assertEqual((r.returncode, r.stderr), (0, b""))
+                    self.assertEqual(json.loads(r.stdout or "null"), OFF_JSON if file in MARKS else None)
+
+    def test_no_python_and_no_git_the_folder_itself_is_looked_at(self):
+        for n, file in enumerate((".assent/WORKFLOW.md", "README.md")):
+            with self.subTest(file=file):
+                r = self.run_ps("load", path_dirs=[SYSTEM32], cwd=project(self.tmp.name, f"p{n}", file)[1])
+                self.assertEqual((r.returncode, r.stderr, json.loads(r.stdout or "null")), (0, b"", None if n else OFF_JSON))
+
+    def test_no_python_the_project_is_told_without_starting_git(self):  # in folders named with square brackets too
+        fake = self.win(self.bat("fake", "git.bat", f'echo ran> "{self.win(self.mark)}"\nexit /b 1\n'))
+        for n, (file, kind, says) in enumerate(KINDS):
+            with self.subTest(file=file, kind=kind):
+                r = self.run_ps("load", path_dirs=[fake, SYSTEM32], cwd=kinds(self.tmp.name, f"k [{n}] é", file, kind))
+                self.assertEqual((r.returncode, r.stderr, json.loads(r.stdout or "null")), (0, b"", OFF_JSON if says else None))
+        self.assertFalse(os.path.exists(self.mark), "git was started")
+
     def test_no_python_a_plugin_command_says_so_and_exits_3(self):
-        r = self.run_ps("check-settings", path_dirs=[SYSTEM32])
+        r = self.run_ps("check-settings", path_dirs=[SYSTEM32], cwd=self.tmp.name)  # a folder that is not set up (#110)
         self.assertEqual((r.returncode, r.stderr.decode("utf-8").strip()), (3, OFF))
 
 

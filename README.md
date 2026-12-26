@@ -185,7 +185,7 @@ Start a new session, [trust the hook again](#codex), then start another session 
 | Codex misses workflow instructions | Check `/hooks` after each update. Without a trusted, enabled hook, Codex falls back to the files listed in `AGENTS.md` and may truncate long files. |
 | Codex ignores the hook response | On Linux and macOS, Codex uses `$SHELL -lc`. Output from your login profile can make Codex treat the response as plain text or discard it. Keep shell startup quiet. |
 | Claude Code on Windows reports a startup failure | Install Git for Windows. Claude Code runs the hook in Git Bash. Its PowerShell fallback cannot launch this hook, so startup actions and setup's copy and check commands fail. The core still loads through `CLAUDE.md`. |
-| Startup says hooks are off | Check for Python 3.8+. Without it, core replacement, Codex workflow delivery and setup checks are skipped. Codex falls back to `AGENTS.md`. Both agents receive and display a one-line notice, Codex after the first prompt. |
+| Startup says hooks are off | Check for Python 3.8+. Without it, core replacement, Codex workflow delivery and setup checks are skipped. Codex falls back to `AGENTS.md`. In a project that is set up, both agents receive and display a one-line notice, Codex after the first prompt. |
 
 <details>
 <summary><strong>How the launcher finds Python</strong></summary>

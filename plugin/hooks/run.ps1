@@ -52,9 +52,22 @@ if ($found) {
   try { & $exe @pre (Join-Path $lib "$what.py") @rest } catch { [Console]::Error.WriteLine("assent: $exe could not be started: $_"); exit 1 }
   exit $LASTEXITCODE
 }
+# Whether the session is in a project that is set up, as run.sh's set_up tells it (#110). It starts from the process's own
+# folder, as PowerShell takes another where the path holds square brackets.
+function Test-SetUp {
+  for ($at = [Environment]::CurrentDirectory; $at; $at = [IO.Path]::GetDirectoryName($at)) {
+    foreach ($folder in '.assent', '.reverse-ponytail') {
+      foreach ($file in 'WORKFLOW.md', 'settings.json', 'core/WORKFLOW.md') {
+        if (Test-Path -LiteralPath "$at/$folder/$file" -PathType Leaf) { return $true }
+      }
+    }
+  }
+  return $false
+}
+
 $off = "assent: the plugin's hooks are off: no Python 3.8 or newer was found as python3, python or py. Install Python 3, then start a new session."
 if ($what -eq 'load') {
-  [Console]::Out.Write("{`"systemMessage`": `"$off`", `"hookSpecificOutput`": {`"hookEventName`": `"SessionStart`", `"additionalContext`": `"$off`"}}`n")
+  if (Test-SetUp) { [Console]::Out.Write("{`"systemMessage`": `"$off`", `"hookSpecificOutput`": {`"hookEventName`": `"SessionStart`", `"additionalContext`": `"$off`"}}`n") }
 } elseif ($what -in @('check-settings', 'check-keys')) {
   [Console]::Error.WriteLine($off)
   exit 3

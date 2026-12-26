@@ -10,8 +10,8 @@
 # are missing, which would offer to install them. Each other candidate is run once, with no input, to
 # check its version; it prints its own path, and the program runs by that path, so an alias or a shim
 # is passed through once. Where no Python is found it fails open: at a session's start (`load`) it
-# says so in one JSON line, which both agents hand to the session and show to the user; a plugin
-# command says so on stderr and exits 3; any other hook does nothing.
+# says so in one JSON line, which both agents hand to the session and show to the user, and only where the
+# project is set up (#110); a plugin command says so on stderr and exits 3; any other hook does nothing.
 # ASSENT_TEST_MACOS_SHIM names the shim's path for the launcher's own tests.
 
 what=$1
@@ -43,9 +43,24 @@ done
 if [ -n "$found" ]; then
   PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1 exec "$found" "$lib/$what.py" "$@"
 fi
+# Whether the session is in a project that is set up (#110): this folder, or one above it, holds .assent/, or the folder's
+# former name, with one of the files lib/load.py's ours() knows it by.
+set_up() {
+  at=$(pwd -P)
+  while :; do
+    for folder in .assent .reverse-ponytail; do
+      for file in WORKFLOW.md settings.json core/WORKFLOW.md; do
+        [ -f "$at/$folder/$file" ] && return 0
+      done
+    done
+    [ -n "$at" ] || return 1
+    at=${at%/*}
+  done
+}
+
 off="assent: the plugin's hooks are off: no Python 3.8 or newer was found as python3, python or py. Install Python 3, then start a new session."
 case $what in
-  load) printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' "$off" "$off" ;;
+  load) set_up && printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' "$off" "$off" ;;
   check-settings|check-keys) printf '%s\n' "$off" >&2; exit 3 ;;
 esac
 exit 0

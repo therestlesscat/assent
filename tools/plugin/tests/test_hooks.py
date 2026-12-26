@@ -1434,6 +1434,17 @@ class Shown(Replace):
         self.assertEqual(self.shown(), self.UPDATED + [failed])
         self.assertEqual(self.session, failed + "\n")
 
+    def test_the_hooks_own_failure_is_not_shown_where_the_project_is_not_set_up(self):
+        self.write(self.plugin, "lib/load.py", self.read_plugin("lib/load.py").replace(
+            '    if not ours(".assent"):\n', '    raise KeyError\n    if not ours(".assent"):\n', 1))
+        for file, says in (("README.md", False), (".assent/settings.local.json", False), (".reverse-ponytail/WORKFLOW.md", True), (LOCAL, True)):
+            with self.subTest(file=file), tempfile.TemporaryDirectory() as top:
+                self.write(top, file, "{}\n")
+                r = self.run_hook(cwd=top)
+                self.assertEqual((r.returncode, r.stderr), (0, ""))
+                self.assertEqual("the loading hook failed (KeyError)" in r.stdout, says, r.stdout)
+                self.assertEqual(bool(r.stdout), says)
+
     def test_a_copy_that_could_not_be_replaced_is_shown(self):
         self.versions("0.2.0", "0.1.0")
         self.commit()

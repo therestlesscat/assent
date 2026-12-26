@@ -527,7 +527,9 @@ def is_codex():
 def main():
     try:
         return run()
-    except Exception as e:  # a fault of the hook's own: the session goes on, told so (#17)
+    except Exception as e:  # a fault of the hook's own: the session goes on, told so (#17), where the project is set up (#110)
+        if not (ours(".assent") or ours(FORMER)):
+            return 0
         line = f"the loading hook failed ({e.__class__.__name__}) and stopped part way, so it may not have done all its work at this start."
         show(line)
         answer(f"assent: {line}\n")
