@@ -22,6 +22,16 @@ class Parts(unittest.TestCase):
         for name in ("test", "python", "parts.py"):
             if os.path.exists(os.path.join(ROOT, "tools", name)):
                 shutil.copy(os.path.join(ROOT, "tools", name), os.path.join(self.root, "tools", name))
+        self.suites("tools/*/tests")
+
+    def suites(self, folders):
+        """The copy of tools/test runs the suites in `folders`, in place of this repository's own."""
+        path = os.path.join(self.root, "tools", "test")
+        with open(path) as f:
+            text, n = re.subn(r"( tools/(\w+|\*)/tests)+$", " " + folders, f.read(), flags=re.M)
+        self.assertEqual(n, 1)
+        with open(path, "w") as f:
+            f.write(text)
 
     def suite(self, tool, **files):
         folder = os.path.join(self.root, "tools", tool, "tests")
@@ -54,6 +64,18 @@ class Parts(unittest.TestCase):
         self.assertRegex(out, r"(?m)^Ran 27 of 27 tests of 2 suites, in 4 parts, \d+ at once, in \d+ seconds; skipped 1\.\nOK\n\Z")
         with open(os.path.join(self.root, "ran")) as f:
             self.assertEqual(sorted(map(int, f.read().split())), list(range(23)))
+
+    def test_a_suite_that_is_gone_fails_the_run_and_is_named(self):
+        self.suites("tools/one/tests tools/gone/tests")
+        code, out = self.run_it()
+        self.assertEqual(code, 1, out)
+        self.assertIn("tools/gone/tests", out)
+
+    def test_the_run_names_each_suite_there_is(self):
+        with open(os.path.join(ROOT, "tools", "test")) as f:
+            named = re.findall(r"(?<= )tools/\w+/tests\b", f.read())
+        there = [f"tools/{t}/tests" for t in os.listdir(os.path.join(ROOT, "tools")) if os.path.isdir(os.path.join(ROOT, "tools", t, "tests"))]
+        self.assertEqual(sorted(named), sorted(there))
 
     def test_each_part_that_fails_fails_the_run_with_its_output_and_its_command(self):
         self.suite("two", test_a=CASE + "    def test_x(self): self.fail('the reason')\n",

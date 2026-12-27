@@ -4,4 +4,5 @@
 cd "$(dirname "$0")/.." || exit 2
 # No bytecode cache: one under plugin/ would go into a plugin installed from this folder (#24).
 export PYTHONDONTWRITEBYTECODE=1
-exec sh tools/python tools/parts.py tools/*/tests
+# Each suite by its name, so that one that is gone fails the run (#114).
+exec sh tools/python tools/parts.py tools/retention/tests tools/measure/tests tools/keys/tests tools/plugin/tests

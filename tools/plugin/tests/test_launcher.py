@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -268,6 +269,8 @@ def windows():
                         "[System.IO.Path]::GetTempPath(); & py -3 -c 'import sys; print(sys.executable)'"],
                        capture_output=True, text=True, timeout=120)
     lines = [l.strip() for l in r.stdout.splitlines() if l.strip()]
+    if not lines or "NativeCommandFailed" in r.stderr:  # powershell.exe, or a py there is, did not start (#114)
+        raise OSError("a Windows program did not start: " + r.stderr)
     if len(lines) < 2:
         return None
     temp = subprocess.run(["wslpath", "-u", lines[0]], capture_output=True, text=True, timeout=60).stdout.strip()
@@ -290,6 +293,18 @@ Reparse Data:
 0000:  03 00 00 00 50 00 79 00  74 00 68 00 6f 00 6e 00  ....P.y.t.h.o.n.
 0010:  53 00 6f 00 66 00 74 00  77 00 61 00 72 00 65 00  S.o.f.t.w.a.r.e.
 """
+
+
+class Windows(unittest.TestCase):
+    def test_a_windows_program_that_does_not_start_is_an_error_and_a_missing_python_is_not(self):
+        with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch.dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"]):
+            script(os.path.join(tmp, "wslpath"), "echo /tmp\n")
+            script(os.path.join(tmp, "powershell.exe"), "exit 1\n")
+            self.assertRaises(OSError, windows)
+            script(os.path.join(tmp, "powershell.exe"), "echo 'C:\\Temp'; echo 'FullyQualifiedErrorId : NativeCommandFailed' >&2\n")
+            self.assertRaises(OSError, windows)
+            script(os.path.join(tmp, "powershell.exe"), "echo 'C:\\Temp'; echo 'FullyQualifiedErrorId : CommandNotFoundException' >&2\n")
+            self.assertIsNone(windows())
 
 
 @unittest.skipUnless(WINDOWS, "needs powershell.exe, wslpath and a Windows Python (WSL on Windows)")
