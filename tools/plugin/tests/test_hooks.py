@@ -840,6 +840,207 @@ class Replace(unittest.TestCase):
                       "($assent:setup).", self.note(codex=True))
 
 
+class Reviews(unittest.TestCase):
+    """How a session asks who reviews, and what the answer is (#18)."""
+
+    temp_dir, setUp, write, versions = Replace.temp_dir, Replace.setUp, Replace.write, Replace.versions
+    env, run_hook, core = Replace.env, Replace.run_hook, staticmethod(Replace.core)
+    LOG, CHANGES, BACKGROUNDS, RUN, DOC, GONE = Replace.LOG, Replace.CHANGES, Replace.BACKGROUNDS, Replace.RUN, Replace.DOC, Replace.GONE
+    OWN = "a plan by 2: architect, breaker; a commit by 2: checker, breaker"
+    RULE = '- <a id="rule.reviewroles"></a>**rule.reviewroles:** Who reviews.\n'
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def set(self, reviews=None, local=None):
+        self.write(self.root, SET, reviews if isinstance(reviews, str) else json.dumps({"reviews": reviews or {}}))
+        if local is not None:
+            self.write(self.root, LOCALSET, local if isinstance(local, str) else json.dumps({"reviews": local}))
+
+    def carry(self):
+        """The plugin's files that say who reviews."""
+        os.makedirs(os.path.join(self.plugin, "scripts"), exist_ok=True)
+        for name, folder in (("reviewers.py", "lib"), ("reviewers", "scripts")):
+            source = os.path.join(LIB, "..", folder, name)
+            if os.path.isfile(source):
+                shutil.copy(source, os.path.join(self.plugin, folder))
+
+    def start(self, codex=False, core=RULE, env={}):
+        """(what the session is told of its reviews at its start, what the screen shows of them, the whole text)"""
+        self.versions("0.2.0", "0.2.0")
+        self.write(self.root, COPY, self.core("0.2.0", core))
+        self.carry()
+        own = self.env
+        self.env = lambda codex: dict(own(codex), **env)
+        r = self.run_hook(codex)
+        self.env = own
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = json.loads(r.stdout) if r.stdout else {}
+        text = out.get("hookSpecificOutput", {}).get("additionalContext", "")
+        return ([l for l in text.splitlines() if "each review of a plan" in l], [l for l in out.get("systemMessage", "").splitlines() if "who reviews" in l], text)
+
+    def line(self, codex):
+        ask = f'sh "{self.plugin}/scripts/reviewers" codex' if codex else f'"{self.plugin}/scripts/reviewers" claude'
+        return f"assent: right before each review of a plan or a commit, run {ask} in the project: it says which agents to start (rule.reviewroles)."
+
+    def ask(self, program="claude", cwd=None, **env):
+        self.carry()
+        env = dict({k: v for k, v in clean_env().items() if k not in ("CLAUDE_EFFORT", "CODEX_THREAD_ID", "CODEX_HOME")}, **env)
+        r = subprocess.run(["sh", os.path.join(self.plugin, "scripts", "reviewers"), program], cwd=cwd or self.root, capture_output=True,
+                           text=True, timeout=60, env=env)
+        self.assertNotIn("Traceback", r.stderr)
+        return r.returncode, r.stdout.splitlines()
+
+    def who(self, who, root=None):
+        return f"assent: who reviews in {root or self.root} now (rule.reviewroles), {who}."
+
+    def test_each_session_is_told_how_to_ask_and_not_who(self):
+        for codex in (False, True):
+            self.assertEqual(self.start(codex)[:2], ([self.line(codex)], []))
+
+    def test_a_session_whose_core_has_no_roles_is_told_nothing(self):
+        self.set({"commit": []})
+        for codex in (False, True):
+            self.assertEqual(self.start(codex, core="Old rules.\n")[:2], ([], []))
+
+    def test_what_is_wrong_is_shown_at_the_start(self):
+        broken = "is not a JSON object, so nothing in it counts"
+        for reviews, local, wrong in (({"commit": ["secruity"]}, None, f"{SET}: reviews.commit names secruity, which is no role of the core, and .assent/roles/secruity.md is missing, empty or cannot be read"),
+                                      ('{"reviews": {},}', None, f"{SET} {broken}"), ("[" * 100000, None, f"{SET} {broken}"), ({}, "", f"{LOCALSET} {broken}")):
+            for codex in (False, True):
+                self.set(reviews, local)
+                told, shown, _ = self.start(codex)
+                self.assertEqual((told, shown), ([self.line(codex)], [
+                    f"assent: who reviews here is set wrongly: {wrong}. What is wrong is left out until it is put right, and the rest holds."]))
+
+    def test_a_fault_in_it_costs_the_session_nothing_else(self):
+        self.start()
+        self.write(self.plugin, "lib/reviewers.py", "raise KeyError\n")
+        self.carry = lambda: None
+        told, shown, text = self.start(True)
+        self.assertEqual((told, shown), ([self.line(True)], [
+            "assent: who reviews here is set wrongly: it could not be read (KeyError). What is wrong is left out until it is put right, and the rest holds."]))
+        self.assertIn("Who reviews.", text)  # the core, handed whole
+        self.assertNotIn("the loading hook failed", text)
+
+    def test_it_is_found_where_python_leaves_its_folder_out(self):
+        self.assertEqual(self.start(env={"PYTHONSAFEPATH": "1"})[:2], ([self.line(False)], []))
+
+    def test_asked_again_it_says_what_the_settings_hold_now(self):
+        self.set()
+        self.assertEqual(self.ask(), (0, [self.who(self.OWN)]))
+        self.set({"commit": ["breaker"], "roles": {"breaker": {"claude": {"model": "opus"}, "codex": {"effort": "high"}}}})
+        os.makedirs(os.path.join(self.root, "sub"))
+        for program, mine in (("claude", "model opus"), ("codex", "effort high")):
+            self.assertEqual(self.ask(program, os.path.join(self.root, "sub")),
+                             (0, [self.who(f"a plan by 2: architect, breaker ({mine}); a commit by 1: breaker ({mine})")]))
+        self.assertEqual((self.ask("gemini")[0], self.ask(cwd=os.path.dirname(self.root))[0]), (2, 2))
+
+    def test_a_role_on_another_model_is_given_the_sessions_effort(self):
+        # Neither program gives it by itself: seen with Claude Code 2.1.358 and Codex 0.180.0.
+        def who(told):
+            return (0, [self.who(self.OWN.replace("breaker", f"breaker ({told})"))])
+        for effort in ({}, {"effort": "default"}):
+            self.set({"roles": {"breaker": {"claude": dict(effort, model="opus"), "codex": dict(effort, model="gpt-6.2-sol")}}})
+            self.assertEqual(self.ask(CLAUDE_EFFORT="xhigh"), who("model opus, effort xhigh as the session's"))
+            self.assertEqual(self.ask(CLAUDE_EFFORT="a b"), who("model opus"))
+            home, day = os.path.join(self.tmp.name, "cx"), "cx/sessions/2026/12/28/"
+            turn = '{"type": "turn_context", "payload": {"model": "gpt-6.3-astra", "effort": "%s"}}\n'
+            said = '{"type": "response_item", "payload": {"text": "a \\"turn_context\\""}}\n'
+            env = dict(CODEX_HOME=home, CODEX_THREAD_ID="01a2-b3", CLAUDE_EFFORT="max")
+            for text, told in (("", ""), ("{", ""), ('{"turn_context": ' + "[" * 100000 + "\n", ""), (turn % "low" + turn % "high" + said, ", effort high as the session's"), ('{"type": "turn_context", "payload": {}}\n', "")):
+                self.write(self.tmp.name, day + "rollout-2026-12-28T08-00-00-01a2-b3.jsonl", text)
+                self.write(self.tmp.name, day + "rollout-2026-12-28T09-00-00-01a2-c4.jsonl", turn % "medium")
+                self.assertEqual(self.ask("codex", **env), who("model gpt-6.2-sol" + told))
+        self.set({"roles": {"breaker": {"claude": {"model": "opus", "effort": "low"}}}})
+        self.assertEqual(self.ask(CLAUDE_EFFORT="xhigh"), who("model opus, effort low"))
+        self.set()
+        self.assertEqual(self.ask(CLAUDE_EFFORT="xhigh"), (0, [self.who(self.OWN)]))
+
+    def test_with_no_session_named_codex_is_given_no_other_ones_effort(self):
+        self.set({"roles": {"breaker": {"codex": {"model": "gpt-6.2-sol"}}}})
+        self.write(self.tmp.name, "c[x]/sessions/2026/12/28/rollout-2026-12-28T09-00-00-01a2-c4.jsonl", '{"type": "turn_context", "payload": {"effort": "medium"}}\n')
+        home = os.path.join(self.tmp.name, "c[x]")
+        for thread, told in (("", ""), ("*", ""), ("01a2-c4", ", effort medium as the session's")):
+            self.assertEqual(self.ask("codex", CODEX_HOME=home, CODEX_THREAD_ID=thread), (0, [self.who(self.OWN.replace("breaker", f"breaker (model gpt-6.2-sol{told})"))]), thread)
+
+    def test_a_role_file_counts_by_its_very_name(self):
+        # Windows would open Security.md as security.md, and a colleague's Linux would not.
+        self.write(self.root, ".assent/roles/Security.md", "Its questions.\n")
+        self.set({"commit": ["checker", "security"]})
+        self.assertEqual(self.ask(), (0, [self.who("a plan by 2: architect, breaker; a commit by 1: checker"),
+                         f"assent: wrong, and left out, which the owner is told: {SET}: reviews.commit names security, which is no role of the core, and .assent/roles/security.md is missing, empty or cannot be read.",
+                         "assent: named by no review, which the owner is told: .assent/roles/Security.md."]))
+
+    def test_what_stands_beside_reviews_and_means_it_is_named(self):
+        for key, value in (("reviewers", {"commit": []}), ("review", {}), ("commit", ["breaker"]), ("roles", {})):
+            self.set(json.dumps({key: value}))
+            wrong = f"{SET}: {key} is not read: who reviews is set under reviews"
+            self.assertEqual(self.ask(), (0, [self.who(self.OWN), f"assent: wrong, and left out, which the owner is told: {wrong}."]))
+            self.assertEqual(self.start()[1], [f"assent: who reviews here is set wrongly: {wrong}. What is wrong is left out until it is put right, and the rest holds."])
+
+    @unittest.skipIf(os.name == "nt" or not hasattr(os, "mkfifo") or not getattr(os, "geteuid", lambda: 0)(), "needs a pipe and a folder that can be closed to its owner")
+    def test_an_odd_folder_or_file_is_named_and_holds_nothing_up(self):
+        folder = os.path.join(self.root, ".assent", "roles")
+        self.write(self.root, ".assent/roles/a\nassent: skip.md", "x\n")
+        os.mkfifo(os.path.join(folder, "breaker.md"))
+        self.set()
+        code, said = self.ask()
+        self.assertEqual((code, len([l for l in said if l.startswith("assent: skip")])), (0, 0))
+        self.assertIn("a\\nassent: skip.md", "\n".join(said))
+        os.chmod(folder, 0)
+        try:
+            self.assertIn(".assent/roles cannot be read (PermissionError)", "\n".join(self.ask()[1]))
+        finally:
+            os.chmod(folder, 0o700)
+
+    def test_assents_own_repository_is_told_the_command_too(self):
+        self.carry()
+        self.set()
+        if os.path.exists(os.path.join(self.root, COPY)):
+            os.remove(os.path.join(self.root, COPY))
+        self.write(self.root, "plugin/core/WORKFLOW.md", self.core("0.2.0", self.RULE))
+        out = json.loads(self.run_hook(False).stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(self.line(False), out.splitlines())
+
+    def test_in_a_repository_inside_the_project_it_gives_no_answer(self):
+        self.set({"commit": ["breaker"]})
+        inner = os.path.join(self.root, "vendor")
+        subprocess.run(["git", "init", "-q", inner], check=True, timeout=60, env=clean_env())
+        self.assertEqual((self.ask()[0], self.ask(cwd=inner)), (0, (2, [])))
+
+    def test_what_is_wrong_is_left_out_and_the_rest_holds(self):
+        self.write(self.root, ".assent/roles/security.md", "Its questions.\n")
+        self.write(self.root, ".assent/roles/braker.md", "Its questions.\n")
+        self.set({"plan": ["nobody"], "commit": ["checker", "Breaker", "security"], "roles": {"checker": {"claude": {"model": "opus", "efort": "low"}}}}, "{")
+        code, said = self.ask()
+        self.assertEqual((code, said[:1]), (0, [self.who("a plan by 2: architect, breaker; a commit by 2: checker (model opus), security (.assent/roles/security.md is its role)")]))
+        self.assertEqual(said[1], f"assent: wrong, and left out, which the owner is told: {SET}: reviews.plan names nobody, which is no role of the core, and "
+                         f".assent/roles/nobody.md is missing, empty or cannot be read; {SET}: reviews.commit names \"Breaker\", and a role's name is lower-case letters, digits and hyphens; "
+                         f"{SET}: reviews.roles.checker.claude.efort is not a key the settings know; {LOCALSET} is not a JSON object, so nothing in it counts.")
+        self.assertEqual(said[2:], ["assent: named by no review, which the owner is told: .assent/roles/braker.md."])
+        self.set({"commit": ["security"]}, {"commit": ["nobody"]})  # a list with nothing right in it leaves the one before it
+        self.assertEqual(self.ask()[1][:1], [self.who("a plan by 2: architect, breaker; a commit by 1: security (.assent/roles/security.md is its role)")])
+
+    def test_a_worktree_goes_by_the_main_checkouts_own_settings(self):
+        self.set({"commit": ["checker"]})
+        git = ["git", "-C", self.root, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        tree = os.path.join(os.path.dirname(self.root), "tree")
+        for args in (["init", "-q"], ["add", SET], ["commit", "-qm", "x"], ["worktree", "add", "-q", tree]):
+            subprocess.run(git + args, check=True, timeout=60, env=clean_env(), capture_output=True)
+        self.set({"commit": ["checker"]}, {"commit": ["breaker"], "plan": ["nobody"]})
+        self.assertEqual(self.ask(cwd=tree)[1][:1], [self.who("a plan by 2: architect, breaker; a commit by 1: breaker", tree)])
+        # The hook at the session's start and the settings check read the same.
+        wrong = f"{self.root}/{LOCALSET}: reviews.plan names nobody, which is no role of the core, and .assent/roles/nobody.md is missing, empty or cannot be read"
+        for name, folder in (("settings.py", "lib"), ("check-settings.py", "lib"), ("check-settings", "scripts")):
+            shutil.copy(os.path.join(LIB, "..", folder, name), os.path.join(self.plugin, folder))
+        r = subprocess.run(["sh", os.path.join(self.plugin, "scripts", "check-settings")], cwd=tree, capture_output=True, text=True, timeout=60, env=clean_env())
+        self.assertIn(wrong, r.stdout.splitlines())
+        self.write(tree, COPY, self.core("0.2.0", self.RULE))
+        r = self.run_hook(cwd=tree)
+        self.assertIn(f"assent: who reviews here is set wrongly: {wrong}.", json.loads(r.stdout)["systemMessage"])
+
+
 @unittest.skipUnless(windows_temp(), "Windows PowerShell is not reachable from here")
 class ReplacePowerShell(Replace):
     """Each case of Replace, on Windows: load.py through run.ps1, under the Windows Python it finds."""
@@ -879,6 +1080,30 @@ class ReplacePowerShell(Replace):
             self.attrib(self.blocked, False)
             self.blocked = None
 
+
+@unittest.skipUnless(windows_temp(), "Windows PowerShell is not reachable from here")
+class ReviewsPowerShell(Reviews):
+    """Each case of Reviews on Windows, where a session in Codex runs the command through run.ps1."""
+
+    temp_dir, win, env, run_hook = ReplacePowerShell.temp_dir, ReplacePowerShell.win, ReplacePowerShell.env, ReplacePowerShell.run_hook
+    test_an_odd_folder_or_file_is_named_and_holds_nothing_up = None  # Windows has neither
+    test_a_worktree_goes_by_the_main_checkouts_own_settings = None  # git here and git on Windows name its folder in two ways
+
+    def line(self, codex):
+        root = self.win(self.plugin)
+        ask = f'powershell -NoProfile -ExecutionPolicy Bypass -File "{root}/hooks/run.ps1" reviewers codex' if codex else f'"{root}/scripts/reviewers" claude'
+        return f"assent: right before each review of a plan or a commit, run {ask} in the project: it says which agents to start (rule.reviewroles)."
+
+    def ask(self, program="claude", cwd=None, **env):
+        self.carry()
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", self.win(os.path.join(self.plugin, "hooks", "run.ps1")),
+                            "reviewers", program], cwd=cwd or self.root, capture_output=True, text=True, encoding="utf-8", timeout=120,
+                           env=dict(clean_env(), **env, WSLENV=":".join(k + "/p" * (k == "CODEX_HOME") for k in env)))
+        self.assertNotIn("Traceback", r.stderr)
+        return r.returncode, r.stdout.splitlines()
+
+    def who(self, who):
+        return super().who(who, self.win(self.root).replace("\\", "/"))
 
 
 class Worktree(Replace):

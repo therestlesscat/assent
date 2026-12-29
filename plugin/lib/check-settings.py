@@ -10,7 +10,7 @@ settings.local.json if there is one, against the plugin's key table.
 Run in the project: its root is the top folder git finds there. It fails, naming the file and the
 key, on a key the table does not know, a required key missing from the merged result, a value of
 the wrong kind, an adapter name the plugin carries no text for, and a file that is not valid JSON.
-On none, it prints the merged settings. Exit 1 on a failure, 2 when git finds no project here,
+On none, it prints the merged settings, and on standard error who reviews in each agent (#18). Exit 1 on a failure, 2 when git finds no project here,
 0 otherwise.
 """
 
@@ -22,6 +22,8 @@ import sys
 sys.dont_write_bytecode = True  # the plugin's folder is no place for a cache
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PLUGIN, "lib"))
+import load  # noqa: E402
+import reviewers  # noqa: E402
 import settings  # noqa: E402
 
 
@@ -37,11 +39,22 @@ def main(argv):
     if r.returncode:
         print(f"settings check: no git project here: {r.stderr.strip()}", file=sys.stderr)
         return 2
-    merged, fails = settings.check(r.stdout.strip(), PLUGIN)
+    root = r.stdout.strip()
+    merged, fails = settings.check(root, PLUGIN)
+    os.chdir(root)
+    files = [(p, v) for p, v in load.settings_files() if v is not None or p not in (settings.COMMITTED, settings.LOCAL)]  # named above
+    found, wrong, idle = reviewers.read(files)
+    fails += wrong
+    if merged is not None and any("reviews" in (v or {}) for _, v in files):
+        merged["reviews"] = found
     for line in fails:
         print(line)
-    if merged is not None:
+    if merged is not None and not fails:
         print(json.dumps(merged, indent=2))
+        for program in ("claude", "codex"):
+            print(f"reviews in {program}: {reviewers.told(found, program)}", file=sys.stderr)
+        if idle:
+            print(f"named by no review: {', '.join(idle)}", file=sys.stderr)
     print(f"settings check: {len(fails)} failures", file=sys.stderr)
     return 1 if fails else 0
 

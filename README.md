@@ -8,7 +8,7 @@ Assent is a plugin for Claude Code and Codex that puts you in charge of planning
 
 ## How it works
 
-1. **Decide what to build.** The agent drafts a plan for the issue. Two fresh agents review it: the architect asks whether it is the right design, and the breaker builds it and tries to make it fail. You answer numbered questions in the document and decide when to start. For a change of a few lines, you can agree to take the short path and plan in chat.
+1. **Decide what to build.** The agent drafts a plan for the issue. Two fresh agents review it, unless you [choose others](#choose-your-reviewers): the architect asks whether it is the right design, and the breaker builds it and tries to make it fail. You answer numbered questions in the document and decide when to start. For a change of a few lines, you can agree to take the short path and plan in chat.
 2. **Review what changed.** When you give the go-ahead, the agent posts the plan on the issue and starts building. For each commit, it runs the tests and has two fresh agents review the change before handing it to you: the checker looks for what is untrue, and the breaker for what fails.
 3. **Finish the review.** Inspect the staged changes in your preferred tool and give the agent your feedback. Once you finish the review, the agent commits. It pushes only when you ask.
 
@@ -62,6 +62,66 @@ Run setup inside the project. Only you can start it.
 
 Choose where each agent writes plans, the full test command and timeout, and any alternative spellings of `git` and `gh` on this machine. Setup shows you each proposed file change, waits for approval, then writes the files and runs the settings and key checks.
 
+### Choose your reviewers
+
+Two agents review each plan, the architect and the breaker, and two each commit, the checker and the breaker. This is what you have without any setting, written out in full:
+
+```json
+"reviews": {
+  "plan": ["architect", "breaker"],
+  "commit": ["checker", "breaker"],
+  "roles": {
+    "architect": {
+      "claude": { "model": "default", "effort": "default" },
+      "codex": { "model": "default", "effort": "default" }
+    },
+    "checker": {
+      "claude": { "model": "default", "effort": "default" },
+      "codex": { "model": "default", "effort": "default" }
+    },
+    "breaker": {
+      "claude": { "model": "default", "effort": "default" },
+      "codex": { "model": "default", "effort": "default" }
+    }
+  }
+}
+```
+
+To change it, copy it into `.assent/settings.json`, inside its outer braces beside what setup wrote, and keep the parts you need. What you leave out stays as it is here. The file has one `reviews`: put what you add from the examples below into it, not beside it.
+
+- **How many agents:** one for each name in a list. Each one costs tokens at every review. Only the breaker breaks the code on purpose to see whether the tests notice: without it, no reviewer does. An empty list, `[]`, switches that review off, and the agent tells you each time that none ran.
+- **Model and effort:** for each role, in Claude Code and in Codex. `default` is the session's own, or the one in `CLAUDE_CODE_SUBAGENT_MODEL` where you have set that in Claude Code. Claude Code takes a short model name, such as `opus`, and not a version; Codex takes the model's full name.
+- **Their instructions:** a file in `.assent/roles/`, in your own words. A file named after a built-in role, such as `breaker.md`, adds to it. Any other name is a role of your own.
+- **On this machine only:** the same settings in `.assent/settings.local.json`. A list there takes the place of the committed one, and picks from the same role files.
+
+For example, a third reviewer for each commit, and the breaker on a model of its own:
+
+```json
+"reviews": {
+  "commit": ["checker", "breaker", "security"],
+  "roles": {
+    "breaker": {
+      "claude": { "model": "opus", "effort": "high" },
+      "codex": { "model": "gpt-6.3-astra", "effort": "high" }
+    }
+  }
+}
+```
+
+The new role's file, `.assent/roles/security.md`:
+
+```markdown
+# Security
+
+Your question: how could someone misuse this change?
+
+- Who chooses each value that reaches it, and what could they gain by choosing it badly?
+- What can be read or changed now that could not before, and by whom?
+- Name the worst case, and how likely someone is to try it.
+```
+
+The agent asks the plugin for these right before each review, so a change counts at once, also in a session that is already running. A misspelled role or a missing file is named and left out, and the rest holds.
+
 <details>
 <summary><strong>Files setup creates or updates</strong></summary>
 
@@ -92,7 +152,7 @@ Each project keeps a copy of the shared rules alongside its own workflow. The ag
 | [WORKFLOW-BACKGROUND.md](plugin/core/WORKFLOW-BACKGROUND.md) | The cases that led to those rules. |
 | [CHANGES.md](plugin/core/CHANGES.md) | What changed between versions. |
 
-**Context and cost.** The startup guide is about 8 KB. Each step reads 2–23 KB of the roughly 85 KB workflow. Reviewers also read the plan or change and surrounding code. Token use depends on the model and material. A review runs two agents, or one for a commit of documentation alone. Before running any others at once, the agent explains the cost and asks for approval.
+**Context and cost.** The startup guide is about 8 KB. Each step reads 2–23 KB of the roughly 85 KB workflow. Reviewers also read the plan or change and surrounding code. Token use depends on the model and material. A review runs two agents, or one for a commit of documentation alone, unless [your settings](#choose-your-reviewers) name others. Before running any others at once, the agent explains the cost and asks for approval.
 
 ### Session startup
 
@@ -114,9 +174,9 @@ The loading hook runs when either client starts a session, after `/clear`, and a
 
 Claude Code imports the files through `CLAUDE.md`. In Codex, a single command reading a long file can lose the middle. The hook supplies the complete startup guide, adapters, local workflow and settings. If the project has no `LOOP.md` yet, it supplies the full core instead.
 
-The hook tells both clients about a missing core copy and tells Claude Code if its imported `LOOP.md` is missing. In a Git worktree, ignored files are absent, so the hook points to the main checkout's `.assent/settings.local.json` and supplies its full contents to Codex. Claude Code receives no note when there is nothing to report.
+The hook tells both clients about a missing core copy and tells Claude Code if its imported `LOOP.md` is missing. In a Git worktree, ignored files are absent, so the hook points to the main checkout's `.assent/settings.local.json` and supplies its full contents to Codex. Claude Code receives only the command that says who reviews when there is nothing else to report.
 
-On screen, you'll see pending core changes, affected local rules, missing files, copy or hook failures, and an older installed plugin. For example:
+On screen, you'll see pending core changes, affected local rules, missing files, mistakes in your reviewer settings, copy or hook failures, and an older installed plugin. For example:
 
 ```text
 assent: the core was updated from 0.22.0.121 to 0.23.0.122.

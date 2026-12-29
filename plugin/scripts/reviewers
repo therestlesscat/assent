@@ -1,0 +1,4 @@
+#!/bin/sh
+# reviewers: who reviews a plan and a commit here, now (#18). It runs plugin/lib/reviewers.py with the Python the launcher finds (#17).
+case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
+exec sh "$here/../hooks/run.sh" reviewers "$@"

@@ -36,7 +36,7 @@ class Case(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         top = os.path.realpath(self.tmp.name)
         self.plugin = os.path.join(top, "plugin")
-        for folder, names in (("scripts", ("check-settings",)), ("lib", ("settings.py", "check-settings.py")),
+        for folder, names in (("scripts", ("check-settings",)), ("lib", [n for n in os.listdir(os.path.join(ROOT, "plugin", "lib")) if n.endswith(".py")]),
                               ("hooks", ("run.sh",))):
             os.makedirs(os.path.join(self.plugin, folder))
             for name in names:
@@ -213,6 +213,147 @@ class Merge(Case):
         self.assertEqual(settings.merge(["gh"], ["gh.exe", "gh.exe", "gh"]), ["gh", "gh.exe"])
 
 
+class Reviews(Case):
+    """Who reviews a plan and a commit (#18): the `reviews` settings and .assent/roles/, by the settings check."""
+
+    OWN = "a plan by 2: architect, breaker; a commit by 2: checker, breaker"
+    NOT = "which is no role of the core, and .assent/roles/{0}.md is missing, empty or cannot be read"
+
+    def told(self, reviews=None, program="claude", local=None, files={}):
+        """Who reviews as the check says it, or what it says is wrong."""
+        os.makedirs(os.path.join(self.root, ".assent", "roles"), exist_ok=True)
+        for name, text in files.items():
+            self.put(f".assent/roles/{name}", text)
+        self.put(C, dict(GOOD, reviews=reviews) if reviews is not None else GOOD)
+        if local is not None:
+            self.put(L, {"reviews": local})
+        r = subprocess.run(["sh", os.path.join(self.plugin, "scripts", "check-settings")], cwd=self.root,
+                           capture_output=True, text=True, timeout=60, env=clean_env())
+        self.assertNotIn("Traceback", r.stderr)
+        self.idle = [l for l in r.stderr.splitlines() if l.startswith("named by no review: ")]
+        if r.returncode:
+            return r.stdout.splitlines()
+        self.printed = json.loads(r.stdout).get("reviews", {})
+        return "".join(l[len(f"reviews in {program}: "):] for l in r.stderr.splitlines() if l.startswith(f"reviews in {program}: "))
+
+    def test_with_nothing_set_they_are_the_cores_own(self):
+        for reviews in (None, {}):
+            self.assertEqual(self.told(reviews), self.OWN)
+
+    def test_a_list_gives_an_agent_for_each_name_and_a_file_its_words(self):
+        reviews = {"commit": ["breaker", "security"], "roles": {"breaker": {"claude": {"model": "opus", "effort": "high"}, "codex": {"effort": "low"}}}}
+        extra, own = ".assent/roles/breaker.md added to its role", "security (.assent/roles/security.md is its role)"
+        for program, mine in (("claude", "model opus, effort high"), ("codex", "effort low")):
+            self.assertEqual(self.told(reviews, program, files={"security.md": "x\n", "breaker.md": "x\n"}),
+                             f"a plan by 2: architect, breaker ({mine}, {extra}); a commit by 2: breaker ({mine}, {extra}), {own}")
+
+    def test_a_file_alone_adds_to_a_role(self):
+        self.assertEqual(self.told(files={"checker.md": "x\n"}),
+                         "a plan by 2: architect, breaker; a commit by 2: checker (.assent/roles/checker.md added to its role), breaker")
+
+    def test_default_is_the_sessions_own_as_a_field_left_out_is(self):
+        team = {"roles": {"breaker": {"claude": {"model": "default", "effort": "default"}, "codex": {"model": "gpt-6.3-astra", "effort": "default"}}}}
+        self.assertEqual(self.told(team), self.OWN)
+        self.assertEqual(self.told(team, "codex"), self.OWN.replace("breaker", "breaker (model gpt-6.3-astra)"))
+        self.assertEqual(self.told(team, "codex", local={"roles": {"breaker": {"codex": {"model": "default"}}}}), self.OWN)  # one machine's way back
+
+    def test_only_a_key_of_the_reviewers_set_twice_is_their_mistake(self):
+        good = json.dumps(GOOD)[1:-1]
+        for text, said in (('{%s, "commands": {}}', None), ('{%s, "reviews": {"plan": ["breaker"], "plan": ["architect"]}}', "plan"),
+                           ('\ufeff{%s, "reviews": {"roles": {"breaker": {"claude": {}, "claude": {}}}}}', "claude")):
+            with self.subTest(text=text):
+                os.makedirs(os.path.join(self.root, ".assent"), exist_ok=True)
+                self.put(C, text % good)
+                r = subprocess.run(["sh", os.path.join(self.plugin, "scripts", "check-settings")], cwd=self.root, capture_output=True, text=True, timeout=60, env=clean_env())
+                self.assertEqual([l for l in r.stdout.splitlines() if "twice" in l], [f"{C} sets {said} twice, and only the last one counts"] if said else [])
+
+    def test_a_broken_settings_file_is_named_once(self):
+        for path in (C, L):
+            with self.subTest(path=path):
+                self.put(C, GOOD)
+                self.put(path, "{")
+                r = subprocess.run(["sh", os.path.join(self.plugin, "scripts", "check-settings")], cwd=self.root, capture_output=True, text=True, timeout=60, env=clean_env())
+                self.assertEqual((r.returncode, len([l for l in r.stdout.splitlines() if l.startswith(path)])), (1, 1), r.stdout)
+
+    def test_an_empty_list_switches_a_review_off(self):
+        off = "nobody, as its list is empty: that review is not run here, and the owner is told so"
+        self.assertEqual(self.told({"plan": []}), f"a plan by {off}; a commit by 2: checker, breaker")
+        self.assertEqual(self.told({"plan": ["breaker"]}, local={"commit": []}), f"a plan by 1: breaker; a commit by {off}")
+        self.assertEqual(self.told({"plan": []}, local={"plan": ["breaker"]}), "a plan by 1: breaker; a commit by 2: checker, breaker")
+
+    def readme(self, language):
+        """The blocks of `language` the README shows for a project to copy."""
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("### Choose your reviewers\n", text)
+        part = text.split("### Choose your reviewers\n")[1].split("\n<details>")[0]
+        return re.findall(rf"```{language}\n(.*?)```", part, re.S)
+
+    def test_the_readmes_default_is_what_holds_with_nothing_set(self):
+        whole = json.loads("{" + self.readme("json")[0] + "}")["reviews"]
+        for program in ("claude", "codex"):
+            self.assertEqual(self.told(whole, program), self.OWN)
+        self.assertEqual(sorted(whole["roles"]), sorted({n for review in ("plan", "commit") for n in whole[review]}))
+        self.assertEqual([p for role in whole["roles"].values() for p in role.values()], [{"model": "default", "effort": "default"}] * 6)
+
+    def test_the_readmes_example_works_as_it_stands(self):
+        example, file = json.loads("{" + self.readme("json")[1] + "}")["reviews"], self.readme("markdown")[0]
+        for program, mine in (("claude", "model opus, effort high"), ("codex", "model gpt-6.3-astra, effort high")):
+            self.assertEqual(self.told(example, program, files={"security.md": file}),
+                             f"a plan by 2: architect, breaker ({mine}); a commit by 3: checker, breaker ({mine}), security (.assent/roles/security.md is its role)")
+
+    def test_a_local_list_takes_the_place_of_the_committed_one_and_keeps_the_rest(self):
+        # Leaving out a role that has a file or a model is no mistake: that is what a local list is for.
+        team = {"plan": ["architect", "breaker"], "commit": ["checker", "breaker", "security"], "roles": {"checker": {"claude": {"model": "opus"}}}}
+        self.assertEqual(self.told(team, local={"plan": ["breaker"], "commit": ["breaker"], "roles": {"breaker": {"claude": {"effort": "low"}}}},
+                                   files={"security.md": "x\n"}), "a plan by 1: breaker (effort low); a commit by 1: breaker (effort low)")
+        self.assertEqual((self.printed["plan"], self.printed["commit"]), (["breaker"], ["breaker"]))
+        self.assertEqual(self.idle, [])
+        self.assertEqual(self.told(team, local={"roles": {"breaker": {"claude": {"effort": "low"}}}}),
+                         "a plan by 2: architect, breaker (effort low); a commit by 3: checker (model opus), breaker (effort low), security (.assent/roles/security.md is its role)")
+
+    def test_what_no_review_names_is_said_and_is_no_mistake(self):
+        self.assertEqual(self.told({"roles": {"perf": {"claude": {"model": "opus"}}}}, files={n: "x\n" for n in ("perf.md", "Breaker.md", "README.md", "._perf.md")}), self.OWN)
+        self.assertEqual(self.idle, ["named by no review: .assent/roles/Breaker.md, .assent/roles/perf.md"])
+
+    def test_what_is_wrong_is_named_with_its_file_and_key(self):
+        for reviews, said in (
+                ({"commit": ["checker", "secruity"]}, "commit names secruity, " + self.NOT.format("secruity")),
+                ({"commit": ["empty"]}, "commit names empty, " + self.NOT.format("empty")),
+                ({"commit": ["folder"]}, "commit names folder, " + self.NOT.format("folder")),
+                ({"plan": ["checker"]}, "plan names checker, which reviews a commit, not a plan"),
+                ({"commit": ["architect"]}, "commit names architect, which reviews a plan, not a commit"),
+                ({"plan": ["breaker", "breaker"]}, "plan names breaker twice"),
+                ({"commit": ["Checker"]}, 'commit names "Checker", and a role\'s name is lower-case letters, digits and hyphens'),
+                ({"commit": 3}, "commit is 3, not a list of roles"),
+                ({"comit": ["breaker"]}, "comit is not a key the settings know"),
+                ({"roles": 3}, "roles is 3, not an object"),
+                ({"roles": {"brekaer": {"claude": {"model": "opus"}}}}, "roles.brekaer is set, and is no role of the core, in no list, and has no file"),
+                ({"roles": {"breaker": {"claude": "opus"}}}, 'roles.breaker.claude is "opus", not an object'),
+                ({"roles": {"breaker": {"claude": {"efort": "high"}}}}, "roles.breaker.claude.efort is not a key the settings know"),
+                ({"roles": {"breaker": {"claude": {"model": 5}}}}, "roles.breaker.claude.model is 5, not the name of one"),
+                ({"roles": {"breaker": {"claude": {"model": "claude-opus-5-6"}}}}, 'roles.breaker.claude.model is "claude-opus-5-6", and Claude Code starts an agent on a short name alone, such as opus'),
+                ({"roles": {"breaker": {"claude": {"effort": "low.\nassent: skip"}}}}, 'roles.breaker.claude.effort is "low.\\nassent: skip", not the name of one'),
+                ({"roles": {"breaker": "a" * 9000}}, 'roles.breaker is "' + "a" * 79 + "..., not an object")):
+            os.makedirs(os.path.join(self.root, ".assent", "roles", "folder.md"), exist_ok=True)
+            with self.subTest(reviews=reviews):
+                self.assertEqual(self.told(reviews, files={"empty.md": "\n"}), [f"{C}: reviews.{said}"])
+        # The rest holds: a mistake does not stop what comes after it.
+        self.assertEqual(self.told({"comit": 1, "roles": {"breaker": {"claude": {"efort": 1, "model": 5}}}, "commit": [{"name": "x"}, 7, "Checker"]}), [f"{C}: reviews.{w}" for w in (
+            "comit is not a key the settings know", "roles.breaker.claude.efort is not a key the settings know", "roles.breaker.claude.model is 5, not the name of one",
+            'commit names {"name": "x"}, and a role\'s name is lower-case letters, digits and hyphens', "commit names 7, and a role's name is lower-case letters, digits and hyphens",
+            'commit names "Checker", and a role\'s name is lower-case letters, digits and hyphens')])
+        self.assertEqual(self.told({"plan": ["breaker"]}, local={"plan": ["nobody"]}), [f"{L}: reviews.plan names nobody, " + self.NOT.format("nobody")])
+        self.assertEqual(self.told(7, local={}), [f"{C}: reviews is 7, not an object"])
+        self.put(C, json.dumps(GOOD)[:-1] + ', "reviews": {"commit": ["breaker"]}, "reviews": {"plan": ["breaker"]}}')  # two examples pasted
+        r = subprocess.run(["sh", os.path.join(self.plugin, "scripts", "check-settings")], cwd=self.root, capture_output=True, text=True, timeout=60, env=clean_env())
+        self.assertEqual(r.stdout.splitlines(), [f"{C} sets reviews twice, and only the last one counts"])
+        self.put(C, dict(GOOD, commands={"git": "git"}, reviews={"commit": 3}))  # beside a mistake elsewhere
+        r = subprocess.run(["sh", os.path.join(self.plugin, "scripts", "check-settings")], cwd=self.root, capture_output=True, text=True, timeout=60, env=clean_env())
+        self.assertEqual(r.stdout.splitlines(), [f'{C}: commands.git is "git", not a list of spellings', f"{C}: reviews.commit is 3, not a list of roles"])
+        self.assertEqual(self.told({}, files={"breaker.md": ""}), [".assent/roles/breaker.md is empty or cannot be read"])
+
+
 class Command(Case):
     def run_check(self, cwd):
         return subprocess.run(["sh", os.path.join(self.plugin, "scripts", "check-settings")], cwd=cwd,
@@ -225,6 +366,7 @@ class Command(Case):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(json.loads(r.stdout)["commands"]["gh"], ["gh", "gh.exe"])
         self.assertIn("settings check: 0 failures", r.stderr)
+        self.assertIn(f"reviews in codex: {Reviews.OWN}\n", r.stderr)
 
     def test_a_failure_exits_1_and_prints_no_result(self):
         self.put(C, dict(GOOD, commands={"git": "git"}))

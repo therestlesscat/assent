@@ -241,6 +241,7 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | [setting.commands](../plugin/core/WORKFLOW.md#setting.commands) | 0 | No source piece |
 | [setting.gates](../plugin/core/WORKFLOW.md#setting.gates) | 0 | No source piece |
 | [setting.versioning](../plugin/core/WORKFLOW.md#setting.versioning) | 0 | No source piece |
+| [setting.reviewers](../plugin/core/WORKFLOW.md#setting.reviewers) | 0 | No source piece |
 | [setting.workfolder](../plugin/core/WORKFLOW.md#setting.workfolder) | 7 | `mm.rule.6.13`; `mm.rule.6.15`; `mm.rule.7.8`; `mm.rule.a.4`; `ar.rule.6.13`; `ar.rule.6.16`; `ar.rule.a.4` |
 | [setting.branches](../plugin/core/WORKFLOW.md#setting.branches) | 6 | `mm.rule.9.1`; `mm.rule.9.2`; `ar.rule.9.1` |
 

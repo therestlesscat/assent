@@ -2,6 +2,14 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.30.0.183
+
+Who reviews is the project's to set: how many agents, in which roles, with what instructions, model and effort.
+
+- Added [setting.reviewers](WORKFLOW.md#setting.reviewers): the `reviews` settings and the files in `.assent/roles/`; with neither, nothing changes. A command of the plugin says who reviews, asked right before each review. From assent#18.
+- Changed [rule.reviewroles](WORKFLOW.md#rule.reviewroles): the roles that setting gives take the place of the core's two; a commit of documentation alone leaves the breaker out where another role is left; a review whose list is empty is not run; reviewers are started with the program's own tool for agents, never from a shell. From assent#18.
+- Changed [rule.offlinecopy](WORKFLOW.md#rule.offlinecopy): the brief says where what the test run needs and git ignores is, as a clone does not hold it. From assent#18.
+
 ## 0.29.0.182
 
 A review is two agents, each with a role of its own, in place of one agent that looks for everything.

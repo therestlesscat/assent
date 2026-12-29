@@ -56,6 +56,7 @@ TABLE = {
         "testrun": Adapter("testrun"),
         "plandoc": {"claude": Adapter("plandoc"), "codex": Adapter("plandoc")},
     },
+    "reviews": lambda v: None,  # lib/reviewers.py checks it, with the files in .assent/roles/ (#18)
 }
 
 # Each adapter's own keys beside its name, and those of them it needs.

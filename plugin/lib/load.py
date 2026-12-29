@@ -184,7 +184,7 @@ def json_object(path):
     """The file's JSON object, or None where it is not one."""
     try:
         value = json.loads(read_bytes(path).decode("utf-8"))
-    except (AttributeError, ValueError):
+    except (AttributeError, ValueError, RecursionError):
         return None
     return value if isinstance(value, dict) else None
 
@@ -534,6 +534,36 @@ def handed(notes, setup, check):
     return "".join(out)
 
 
+def settings_files():
+    """[(path, its JSON object, or None where it holds none)] of the project's settings and this machine's own."""
+    files = [(COMMITTED, json_object(COMMITTED))] if os.path.lexists(COMMITTED) else []
+    path, value = machine_settings()
+    return files + ([(path, value)] if path else [])
+
+
+def reviews(codex):
+    """[how a session whose core has the roles asks who reviews (#18)]. Not who: that can change while the session runs,
+    and a resumed one is not told anew. What is wrong in the settings is shown at once."""
+    core = COPY if os.path.isfile(COPY) else OWN if root_core() else None
+    if core is None or b'<a id="rule.reviewroles"></a>' not in (read_bytes(core) or b""):
+        return []
+    try:
+        sys.path.insert(0, os.path.join(PLUGIN, "lib"))
+        import reviewers
+        files = settings_files()
+        wrong = reviewers.read(files)[1] + reviewers.misplaced(files)
+    except Exception as e:  # never at the cost of what else the hook hands over
+        wrong = [f"it could not be read ({e.__class__.__name__})"]
+    if wrong:
+        show(f"who reviews here is set wrongly: {'; '.join(wrong)}. What is wrong is left out until it is put right, and the rest holds.")
+    root = os.environ.get("PLUGIN_ROOT" if codex else "CLAUDE_PLUGIN_ROOT", "")
+    if codex and WINDOWS:
+        ask = f'powershell -NoProfile -ExecutionPolicy Bypass -File "{root}/hooks/run.ps1" reviewers codex'
+    else:
+        ask = f'sh "{root}/scripts/reviewers" codex' if codex else f'"{root}/scripts/reviewers" claude'
+    return [f"right before each review of a plan or a commit, run {ask} in the project: it says which agents to start (rule.reviewroles)."]
+
+
 def is_codex():
     a, b = os.environ.get("PLUGIN_ROOT"), os.environ.get("CLAUDE_PLUGIN_ROOT")
     return bool(a and b and (a == b or folder(a) == folder(b)))
@@ -591,6 +621,7 @@ def run():
     if pending:  # said at once, so that a fault below does not take it, and again in full once the local rules are read
         show(next_step(pending, None, codex))
     gaps = note(codex, setup)
+    gaps += reviews(codex)
     # What the note already holds, as Claude Code is given it: the update check takes what room is left.
     used = sum(len("assent: ") + len(s) + 1 for s in gaps + said)
     rules, behind = update_check(CAP - used)

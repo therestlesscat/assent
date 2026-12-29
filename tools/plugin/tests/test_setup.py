@@ -217,7 +217,7 @@ class Project(unittest.TestCase):
         # No bash or sh before it: "don't ask again" then covers every copy, not the one command (#107).
         names = re.findall(r'`"<plugin>/scripts/([^"]*)"', SKILL)
         self.assertEqual(sorted(names), ["assent-copy", "check-keys", "check-settings"])
-        self.assertEqual(sorted(os.listdir(os.path.join(PLUGIN, "scripts"))), sorted(names))
+        self.assertEqual(sorted(os.listdir(os.path.join(PLUGIN, "scripts"))), sorted([*names, "reviewers"]))  # the session's own (#18)
         self.assertNotIn('bash "<plugin>', SKILL)
 
     def test_the_plugin_has_no_bin_folder(self):

@@ -22,7 +22,11 @@ RULES = {d.key: line for d in keycheck.definitions("WORKFLOW.md", CORE) for line
 
 
 READS = "tools: Bash, PowerShell, Read, Grep, Glob"
-TOOLS = {"architect": READS, "checker": READS, "breaker": READS + ", Edit, Write"}  # it changes its own copy
+TOOLS = {"architect": READS, "checker": READS, "breaker": READS + ", Edit, Write",  # it changes its own copy
+         "reviewer": READS + ", Edit, Write"}  # a role of the project's own (setting.reviewers)
+
+
+OWN_ROLE = "It is the file in `.assent/roles/` that your brief names. Read it first, whole. Where it is missing, or your brief names none, say so as your report and stop."
 
 
 def agent(name):
@@ -54,7 +58,7 @@ class Agents(unittest.TestCase):
                 self.assertEqual(front[0], f"name: {name}")
                 self.assertRegex(front[1], r"^description: '[^']+ Started by the loop alone, with a brief\.'$")  # not for a session's own use
                 self.assertEqual(front[2:], ["omitClaudeMd: true", tools])  # no CLAUDE.md and none of the session's notes
-                self.assertTrue(body.startswith(f"\nYou are the {name} of a "), body[:60])
+                self.assertTrue(body.startswith("\nYou are a reviewer in the assent loop, in a role of the project's own. " if name == "reviewer" else f"\nYou are the {name} of a "), body[:60])
 
     def test_each_holds_its_rules_as_the_core_has_them_and_leaves_the_core_unread(self):
         # Sent to the core for them, a checker read up to all of it (#18). Codex, which takes no agent from a plugin, reads them there.
@@ -62,7 +66,7 @@ class Agents(unittest.TestCase):
             with self.subTest(agent=name):
                 body = agent(name)[1]
                 self.assertEqual(re.findall(r"^\*\*(Your role|How you work)\.\*\* (.*)$", body, re.M),
-                                 [("Your role", rule(f"rule.{name}")), ("How you work", rule("rule.reviewreport"))])
+                                 [("Your role", OWN_ROLE if name == "reviewer" else rule(f"rule.{name}")), ("How you work", rule("rule.reviewreport"))])
                 for words in ("Its files, `.assent/core/` and what `CLAUDE.md` imports from there, are for the session that started you: leave them unread, unless the change is to them.",
                               "look for `AGENTS.md` and `CLAUDE.md` before you run anything."):
                     self.assertIn(words, body)
