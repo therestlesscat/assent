@@ -51,6 +51,7 @@ class UpdateCore(unittest.TestCase):
         # git reads a plain path from the session's folder: in a subfolder it would find nothing left to commit.
         self.assertIn("`git status --short -- :/.assent`", SKILL)
         self.assertIn("It is committed only once the owner's review of it has finished.", SKILL)
+        self.assertIn("with no build review (`rule.waivereview`)", SKILL)  # #18
 
     def test_without_the_hooks_note_it_finds_what_the_hook_would_and_raises_no_line_it_cannot_check(self):
         self.assertIn('newer than the `Core:` line, and those marked "Proposed for core: assent#N" where a line of such a version ends "From assent#N"', SKILL)

@@ -6,8 +6,8 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 
 | Source | Pin | Pieces | Kept | Reworded | Made general | Converted | Merged | Held for a project | Dropped | Pending |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| model-manager's WORKFLOW.md | `fd7fc15` | 1173 | 526 | 395 | 55 | 115 | 0 | 27 | 55 | 0 |
-| agent-review.nvim's WORKFLOW.md | `c8ca5af` | 737 | 131 | 109 | 52 | 6 | 370 | 33 | 36 | 0 |
+| model-manager's WORKFLOW.md | `fd7fc15` | 1173 | 511 | 400 | 55 | 115 | 0 | 27 | 65 | 0 |
+| agent-review.nvim's WORKFLOW.md | `c8ca5af` | 737 | 129 | 109 | 52 | 6 | 361 | 33 | 47 | 0 |
 
 ## The core
 
@@ -16,7 +16,7 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | Place | From | Kept | Reworded | Made general | Converted | Merged |
 | --- | --- | --- | --- | --- | --- | --- |
 | The opening | `mm.bg`; `mm.step.0`: heading, paragraphs; `ar.step.0`: heading, paragraphs | 4 | 9 | 2 | 0 | 6 |
-| The loop | `mm.loop`; `mm.step.0`: heading; `ar.loop`; `ar.step.0`: heading | 8 | 2 | 5 | 0 | 11 |
+| The loop | `mm.loop`; `mm.step.0`: heading; `ar.loop`; `ar.step.0`: heading | 6 | 4 | 5 | 0 | 11 |
 | The backgrounds' opening | `mm.bg` | 0 | 9 | 0 | 0 | 0 |
 
 ### 1. Take the issue
@@ -87,15 +87,15 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | Place | From | Kept | Reworded | Made general | Converted | Merged |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its heading | `mm.step.3`: heading; `ar.step.3`: heading | 1 | 0 | 0 | 0 | 1 |
-| [rule.planreview](../plugin/core/WORKFLOW.md#rule.planreview) | `mm.rule.3.1`; `ar.rule.3.1` | 4 | 3 | 0 | 0 | 2 |
-| [rule.splitreview](../plugin/core/WORKFLOW.md#rule.splitreview) | `mm.rule.3.2`; `ar.rule.3.2` | 5 | 2 | 0 | 0 | 7 |
+| [rule.planreview](../plugin/core/WORKFLOW.md#rule.planreview) | `mm.rule.3.1`; `ar.rule.3.1` | 2 | 5 | 0 | 0 | 2 |
+| [rule.splitreview](../plugin/core/WORKFLOW.md#rule.splitreview) | No source piece | 0 | 0 | 0 | 0 | 0 |
 | [rule.surveyfindings](../plugin/core/WORKFLOW.md#rule.surveyfindings) | `mm.rule.3.3`; `ar.rule.3.3` | 3 | 0 | 0 | 0 | 3 |
 | [rule.newlyallows](../plugin/core/WORKFLOW.md#rule.newlyallows) | `mm.rule.3.4`; `ar.rule.3.4` | 3 | 0 | 0 | 0 | 3 |
 | [rule.researchfirst](../plugin/core/WORKFLOW.md#rule.researchfirst) | `mm.rule.3.5`; `ar.rule.3.5` | 4 | 0 | 0 | 0 | 4 |
 | [rule.conditions](../plugin/core/WORKFLOW.md#rule.conditions) | `mm.rule.3.6`; `ar.rule.3.6` | 2 | 0 | 0 | 0 | 2 |
 | [rule.oneplanreview](../plugin/core/WORKFLOW.md#rule.oneplanreview) | `mm.rule.3.7`; `ar.rule.3.7` | 1 | 1 | 0 | 0 | 2 |
 | [rule.sortfindings](../plugin/core/WORKFLOW.md#rule.sortfindings) | `ar.rule.3.8` | 7 | 0 | 0 | 0 | 0 |
-| [rule.reviewbuilds](../plugin/core/WORKFLOW.md#rule.reviewbuilds) | `ar.rule.3.9` | 2 | 0 | 0 | 0 | 0 |
+| [rule.reviewbuilds](../plugin/core/WORKFLOW.md#rule.reviewbuilds) | `ar.rule.3.9` | 1 | 1 | 0 | 0 | 0 |
 | Where these come from | `mm.bg`; `ar.step.3`: backgrounds | 6 | 20 | 0 | 5 | 0 |
 
 ### 4. The owner's round
@@ -169,9 +169,9 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | --- | --- | --- | --- | --- | --- | --- |
 | Its heading | `mm.step.7`: heading; `ar.step.7`: heading | 1 | 0 | 0 | 0 | 1 |
 | [rule.buildreview](../plugin/core/WORKFLOW.md#rule.buildreview) | `mm.rule.7.1`; `ar.rule.7.1` | 4 | 1 | 1 | 0 | 4 |
-| [rule.splitbuild](../plugin/core/WORKFLOW.md#rule.splitbuild) | `mm.rule.7.2`; `ar.rule.7.2` | 5 | 4 | 0 | 0 | 6 |
+| [rule.splitbuild](../plugin/core/WORKFLOW.md#rule.splitbuild) | No source piece | 0 | 0 | 0 | 0 | 0 |
 | [rule.newagent](../plugin/core/WORKFLOW.md#rule.newagent) | `mm.rule.7.3`; `ar.rule.7.3` | 2 | 0 | 0 | 0 | 2 |
-| [rule.reviewbreaks](../plugin/core/WORKFLOW.md#rule.reviewbreaks) | `mm.rule.7.4`; `ar.rule.7.4` | 1 | 0 | 0 | 0 | 1 |
+| [rule.reviewbreaks](../plugin/core/WORKFLOW.md#rule.reviewbreaks) | `mm.rule.7.4`; `ar.rule.7.4` | 0 | 1 | 0 | 0 | 1 |
 | [rule.fixsame](../plugin/core/WORKFLOW.md#rule.fixsame) | `mm.rule.7.5`; `ar.rule.7.5` | 2 | 0 | 0 | 0 | 2 |
 | [rule.onebuildreview](../plugin/core/WORKFLOW.md#rule.onebuildreview) | `mm.rule.7.6`; `ar.rule.7.6` | 2 | 2 | 1 | 0 | 1 |
 | [rule.waivereview](../plugin/core/WORKFLOW.md#rule.waivereview) | `mm.rule.7.7`; `mm.rule.7.9`; `ar.rule.7.7` | 4 | 1 | 1 | 0 | 3 |
@@ -213,7 +213,12 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | Place | From | Kept | Reworded | Made general | Converted | Merged |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its heading | `mm.step.a`: heading; `ar.step.a`: heading | 1 | 0 | 0 | 0 | 1 |
-| [rule.splitagents](../plugin/core/WORKFLOW.md#rule.splitagents) | `mm.rule.a.1`; `ar.rule.a.1` | 5 | 1 | 1 | 0 | 3 |
+| [rule.splitagents](../plugin/core/WORKFLOW.md#rule.splitagents) | `mm.rule.a.1`; `ar.rule.a.1` | 4 | 2 | 1 | 0 | 3 |
+| [rule.reviewroles](../plugin/core/WORKFLOW.md#rule.reviewroles) | `mm.rule.3.2`; `ar.rule.3.2` | 0 | 2 | 0 | 0 | 2 |
+| [rule.architect](../plugin/core/WORKFLOW.md#rule.architect) | No source piece | 0 | 0 | 0 | 0 | 0 |
+| [rule.checker](../plugin/core/WORKFLOW.md#rule.checker) | No source piece | 0 | 0 | 0 | 0 | 0 |
+| [rule.breaker](../plugin/core/WORKFLOW.md#rule.breaker) | No source piece | 0 | 0 | 0 | 0 | 0 |
+| [rule.reviewreport](../plugin/core/WORKFLOW.md#rule.reviewreport) | `mm.rule.3.2`; `ar.rule.3.2` | 0 | 2 | 0 | 0 | 2 |
 | [rule.agentcost](../plugin/core/WORKFLOW.md#rule.agentcost) | `mm.rule.a.2`; `ar.rule.a.2` | 5 | 0 | 0 | 0 | 5 |
 | [rule.ownfolder](../plugin/core/WORKFLOW.md#rule.ownfolder) | `mm.rule.a.3`; `ar.rule.a.3` | 1 | 1 | 0 | 0 | 0 |
 | [rule.savereport](../plugin/core/WORKFLOW.md#rule.savereport) | `mm.rule.a.4`; `ar.rule.a.4` | 4 | 1 | 2 | 0 | 3 |
@@ -341,13 +346,34 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | `mm.bg.a.1.b1.s7` | measured waits of agents run side by side, which depend on the model |
 | `mm.bg.a.1.b1.s9` | a path in the repository the case came from |
 | `mm.bg.a.6.p1.s1` | a note naming where a group of cases came from |
+| `mm.rule.3.2.s1.c1` | when a plan review is split |
+| `mm.rule.3.2.s1.c2` | that a split plan review is asked first |
+| `mm.rule.3.2.s2.c5` | what two halves of a split review share |
 | `mm.rule.5.3.s2` | no yes to post is asked, so a yes to build has no post to skip; rule.postfirst keeps its first sentence |
 | `mm.rule.6.7.s1.c2` | whose the global git identity is, is a fact about one machine and no rule of the loop |
+| `mm.rule.7.2.s1.c1` | when and how a build review is split |
+| `mm.rule.7.2.s1.c2` | when and how a build review is split |
+| `mm.rule.7.2.s1.c3` | when and how a build review is split |
+| `mm.rule.7.2.s1.c4` | when and how a build review is split |
+| `mm.rule.7.2.s1.c5` | when and how a build review is split |
+| `mm.rule.7.2.s2.c1` | what a split build review is given, and that it is asked first |
+| `mm.rule.7.2.s2.c2` | what a split build review is given, and that it is asked first |
 | `mm.rule.8.4.s1.c1` | a finished review now ends step 8, with or without comments; rule.finishnotyes keeps the review that ended without being finished |
 | `mm.rule.8.7.s1.c1` | no commit question is asked after the review: the finished review ends step 8 |
 | `ar.rule.1.1.s3` | the issue a project's v1 is planned on is no rule of the loop |
+| `ar.rule.3.2.s1.c1` | when a plan review is split |
+| `ar.rule.3.2.s1.c2` | that a split plan review is asked first |
+| `ar.rule.3.2.s2.c5` | what two halves of a split review share |
 | `ar.rule.5.3.s2` | merged into mm.rule.5.3.s2, which #34 drops: no yes to post is asked |
 | `ar.rule.6.7.s1.c2` | whose the global git identity is, is a fact about one machine and no rule of the loop |
+| `ar.rule.7.2.s1.c1` | when and how a build review is split |
+| `ar.rule.7.2.s1.c2` | when and how a build review is split |
+| `ar.rule.7.2.s1.c3` | when and how a build review is split |
+| `ar.rule.7.2.s1.c4` | when and how a build review is split |
+| `ar.rule.7.2.s1.c5` | when and how a build review is split |
+| `ar.rule.7.2.s2` | what a split build review is given, and that it is asked first |
+| `ar.rule.7.2.s3.c1` | what a split build review is given, and that it is asked first |
+| `ar.rule.7.2.s3.c2` | what a split build review is given, and that it is asked first |
 | `ar.rule.8.2.s3.c2` | no yes follows the review: the finished review ends step 8 |
 | `ar.rule.8.4.s1.c1` | a finished review now ends step 8, with or without comments |
 | `ar.rule.8.6.s7.c1` | a final comment's word to commit is no longer needed: the finished review ends step 8 |

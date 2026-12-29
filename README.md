@@ -1,15 +1,15 @@
 # ![Assent — Delegate the coding, not the engineering.](docs/images/assent-banner.png)
 
-Assent is a plugin for Claude Code and Codex that puts you in charge of planning and committing changes. You approve the plan before the agent writes code, and you review the staged changes before it commits. In the standard workflow, a fresh agent reviews both the plan and the implementation before you do.
+Assent is a plugin for Claude Code and Codex that puts you in charge of planning and committing changes. You approve the plan before the agent writes code, and you review the staged changes before it commits. In the standard workflow, two fresh agents with different jobs review both the plan and the implementation before you do.
 
 [Install](#install) · [Set up a project](#set-up-a-project) · [Update](#update) · [Troubleshooting](#troubleshooting)
 
-![The standard Assent workflow. A fresh agent reviews the plan before you approve it and the tested change before you finish your review. A push requires a separate request.](docs/images/assent-workflow.png)
+![The standard Assent workflow. Fresh agents review the plan before you approve it and the tested change before you finish your review. A push requires a separate request.](docs/images/assent-workflow.png)
 
 ## How it works
 
-1. **Decide what to build.** The agent drafts a plan for the issue. A fresh agent reviews it. You answer numbered questions in the document and decide when to start. For a change of a few lines, you can agree to take the short path and plan in chat.
-2. **Review what changed.** When you give the go-ahead, the agent posts the plan on the issue and starts building. For each commit, it runs the tests and has a fresh agent review the change before handing it to you.
+1. **Decide what to build.** The agent drafts a plan for the issue. Two fresh agents review it: the architect asks whether it is the right design, and the breaker builds it and tries to make it fail. You answer numbered questions in the document and decide when to start. For a change of a few lines, you can agree to take the short path and plan in chat.
+2. **Review what changed.** When you give the go-ahead, the agent posts the plan on the issue and starts building. For each commit, it runs the tests and has two fresh agents review the change before handing it to you: the checker looks for what is untrue, and the breaker for what fails.
 3. **Finish the review.** Inspect the staged changes in your preferred tool and give the agent your feedback. Once you finish the review, the agent commits. It pushes only when you ask.
 
 **Short answers work.** Use `ar` to take a recommendation, or `y` when a question lists no options, a letter to choose a listed option, or `ar all` to accept every open recommendation. A sequence such as `ar ar` answers questions in order.
@@ -92,7 +92,7 @@ Each project keeps a copy of the shared rules alongside its own workflow. The ag
 | [WORKFLOW-BACKGROUND.md](plugin/core/WORKFLOW-BACKGROUND.md) | The cases that led to those rules. |
 | [CHANGES.md](plugin/core/CHANGES.md) | What changed between versions. |
 
-**Context and cost.** The startup guide is about 8 KB. Each step reads 2–23 KB of the roughly 78 KB workflow. Reviewers also read the plan or change and surrounding code. Token use depends on the model and material. Before running two or more agents at once, the agent explains the cost and asks for approval.
+**Context and cost.** The startup guide is about 8 KB. Each step reads 2–23 KB of the roughly 85 KB workflow. Reviewers also read the plan or change and surrounding code. Token use depends on the model and material. A review runs two agents, or one for a commit of documentation alone. Before running any others at once, the agent explains the cost and asks for approval.
 
 ### Session startup
 

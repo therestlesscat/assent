@@ -2,6 +2,29 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.29.0.182
+
+A review is two agents, each with a role of its own, in place of one agent that looks for everything.
+
+- Added [rule.reviewroles](WORKFLOW.md#rule.reviewroles): a review is two agents side by side, each with one role: architect and breaker for a plan, checker and breaker for a commit; they are never more, and are started without an ask; in Claude Code they are the plugin's own agents, whose files hold their rules, so that they read none of the core; its cases are added to step A, Agents in the loop. From assent#18.
+- Added [rule.architect](WORKFLOW.md#rule.architect): what the architect of a plan asks. From assent#18.
+- Added [rule.checker](WORKFLOW.md#rule.checker): what the checker of a commit goes through. From assent#18.
+- Added [rule.breaker](WORKFLOW.md#rule.breaker): what the breaker of a plan or a commit tries. From assent#18.
+- Added [rule.reviewreport](WORKFLOW.md#rule.reviewreport): how each reviewer works, and what its report holds. From assent#18.
+- Changed [rule.planreview](WORKFLOW.md#rule.planreview): an agent for each role, the architect and the breaker, in place of one for all, and none is pointed at sections 2 and 3 any more. From assent#18.
+- Changed [rule.buildreview](WORKFLOW.md#rule.buildreview): an agent for each role, the checker and the breaker, in place of one for all, and none is pointed at sections 5 to 7 any more. From assent#18.
+- Changed [rule.onebuildreview](WORKFLOW.md#rule.onebuildreview): its round is its agents, one for each role, and each reads what changed after the last review. From assent#18.
+- Changed [rule.reviewbuilds](WORKFLOW.md#rule.reviewbuilds): building the change of a plan is the breaker's. From assent#18.
+- Changed [rule.reviewbreaks](WORKFLOW.md#rule.reviewbreaks): running breaks is the breaker's. From assent#18.
+- Changed [rule.splitagents](WORKFLOW.md#rule.splitagents): a survey or an analysis may still be split; a review is not. From assent#18.
+- Changed [rule.agentcost](WORKFLOW.md#rule.agentcost): a review's own agents need no ask, and `LOOP.md` says so. From assent#18.
+- Retired [rule.splitreview](WORKFLOW.md#rule.splitreview): a plan review is not split. From assent#18.
+- Retired [rule.splitbuild](WORKFLOW.md#rule.splitbuild): a build review is not split. From assent#18.
+- Changed [rule.plancontents](WORKFLOW.md#rule.plancontents): a simpler way to do the whole change, dropped before the plan was written, is named with the reason; its case is added to step 2, Write the plan. From assent#18.
+- Changed [rule.offlinecopy](WORKFLOW.md#rule.offlinecopy): a reviewer's copy with no `.git` is made outside the project, as git commands run in it act on the project. From assent#18.
+- Changed [rule.waivereview](WORKFLOW.md#rule.waivereview): the commit that adds the core or takes in an update of it has no build review; its case is added to step 7, Build review. From assent#18.
+- Changed [rule.savereport](WORKFLOW.md#rule.savereport): the plan doc adapters for ChatGPT Pages and Markdown say where a report is found in Codex, and what its agent used. From assent#18.
+
 ## 0.28.7.177
 
 Three gaps in the version before, each in where a rule is read.

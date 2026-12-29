@@ -94,7 +94,7 @@ A draft of sd-webui-forge-model-manager's local workflow on assent's core: what 
 
 ## A. Agents in the loop
 
-- <a id="localrule.10.agenttimes"></a>**localrule.10.agenttimes:** One agent's time ([rule.splitagents](../../plugin/core/WORKFLOW.md#rule.splitagents)): a plan or commit review takes 4 to 8 minutes.
+- <a id="localrule.10.agenttimes"></a>**localrule.10.agenttimes:** One agent's time ([rule.splitagents](../../plugin/core/WORKFLOW.md#rule.splitagents)): a plan or commit review takes 4 to 8 minutes. It measured when to split one until core 0.29.0, which splits no review; it is kept as this project's own past time for an agent that reads as much.
 
 ### Where these come from
 
