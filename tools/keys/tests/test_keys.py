@@ -302,9 +302,9 @@ class Backgrounds(unittest.TestCase):
         # the learnings after #28 and #49 add localrule.58.testparts; those after #98, localrule.59.noblanklines; those
         # after #100, localrule.60.unknownusers and localrule.61.whenneeded; those after #102 give
         # localrule.52.breakscript its first; those after #110 and #111, localrule.62.screenstep;
-        # those after #18, localrule.63.settings.
+        # those after #18, localrule.63.settings; those after #122 and #123, localrule.64.ownersfiles.
         local = texts[".assent/WORKFLOW.md"].split("\n")
-        self.assertEqual(sum(1 for line in local if " Background: [" in line), 54)
+        self.assertEqual(sum(1 for line in local if " Background: [" in line), 55)
         self.assertTrue(any("[the loop](WORKFLOW-BACKGROUND.md#background.loop)" in line for line in local))
 
 
