@@ -6,7 +6,7 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 
 | Source | Pin | Pieces | Kept | Reworded | Made general | Converted | Merged | Held for a project | Dropped | Pending |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| model-manager's WORKFLOW.md | `fd7fc15` | 1173 | 511 | 400 | 55 | 115 | 0 | 27 | 65 | 0 |
+| model-manager's WORKFLOW.md | `fd7fc15` | 1173 | 509 | 402 | 55 | 115 | 0 | 27 | 65 | 0 |
 | agent-review.nvim's WORKFLOW.md | `c8ca5af` | 737 | 129 | 109 | 52 | 6 | 361 | 33 | 47 | 0 |
 
 ## The core
@@ -31,7 +31,8 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | [rule.oneatatime](../plugin/core/WORKFLOW.md#rule.oneatatime) | `mm.rule.1.4`; `ar.rule.1.4` | 3 | 0 | 0 | 0 | 3 |
 | [rule.midtask](../plugin/core/WORKFLOW.md#rule.midtask) | `mm.rule.1.5`; `ar.rule.1.5` | 8 | 0 | 0 | 0 | 7 |
 | [rule.labels](../plugin/core/WORKFLOW.md#rule.labels) | No source piece | 0 | 0 | 0 | 0 | 0 |
-| [rule.issuetext](../plugin/core/WORKFLOW.md#rule.issuetext) | `mm.rule.1.7`; `ar.rule.1.7` | 11 | 2 | 0 | 0 | 11 |
+| [rule.fastissue](../plugin/core/WORKFLOW.md#rule.fastissue) | No source piece | 0 | 0 | 0 | 0 | 0 |
+| [rule.issuetext](../plugin/core/WORKFLOW.md#rule.issuetext) | `mm.rule.1.7`; `ar.rule.1.7` | 9 | 4 | 0 | 0 | 11 |
 | [rule.noreproduce](../plugin/core/WORKFLOW.md#rule.noreproduce) | `mm.rule.1.8`; `ar.rule.1.8` | 4 | 0 | 3 | 0 | 3 |
 | [rule.outsidepr](../plugin/core/WORKFLOW.md#rule.outsidepr) | No source piece | 0 | 0 | 0 | 0 | 0 |
 | [rule.onereading](../plugin/core/WORKFLOW.md#rule.onereading) | `ar.rule.1.9` | 2 | 0 | 0 | 0 | 0 |

@@ -1,4 +1,4 @@
-<!-- assent core 0.30.2.185 -->
+<!-- assent core 0.31.0.186 -->
 # The loop: from an issue to a commit
 Every change goes through these steps, in this order. This file is what a session always holds: the steps, and the rules that hold at any moment. Each step's own rules are in `WORKFLOW.md`, beside this file, which no session loads. A number in a rule is a default: the local workflow may set another. The plan doc is a Claude Doc in Claude Code and a ChatGPT Page in Codex, which does what a rule says of a tab, a revision or an export by its own means.
 
@@ -6,7 +6,7 @@ Every change goes through these steps, in this order. This file is what a sessio
 
 | Section | The step starts when | It ends with |
 | --- | --- | --- |
-| [loop.takeissue](WORKFLOW.md#loop.takeissue) | a change is asked for; an issue is picked, taken up, searched for, filed, commented on, or found not to reproduce | its related issues read |
+| [loop.takeissue](WORKFLOW.md#loop.takeissue) | a change is asked for; an issue is picked, taken up, searched for, filed, commented on, or found not to reproduce | its related issues read, where a plan follows |
 | [loop.writeplan](WORKFLOW.md#loop.writeplan) | a plan, an option, a suggestion or a question for the owner is to be written | a plan doc, its questions last |
 | [loop.planreview](WORKFLOW.md#loop.planreview) | a plan, or a changed round of it, is written, on the short path too, or its review comes back; a design question comes up while building | its reviewers' findings dealt with |
 | [loop.ownersround](WORKFLOW.md#loop.ownersround) | the owner answers or comments on a plan | *Gate:* the owner's yes to start building |
@@ -46,7 +46,7 @@ Each of these is a rule of `WORKFLOW.md` in short; where the two differ, that fi
 - **rule.agentcost:** Two or more agents for one step are asked first, each with its job and its token cost; a review's own are not.
 - **rule.nostash:** Files are never set aside or dropped with `stash`, `checkout -- <path>` or `reset --hard`: they are copied to the work folder.
 - **rule.away:** With the owner away, work goes on only on what they named for it, and stops at the first prepared commit; posting, filing and pushing wait.
-- **rule.shortpath:** A change of a few lines, sure to break nothing, may skip the plan doc, its review and the build review, each only on the owner's yes. A commit that skips its build review says so in its message. All else stays.
+- **rule.shortpath:** A change of a few lines, sure to break nothing, may take the short path, also called short path mode, the fast path or fast path mode: no plan doc and no plan review, only on the owner's yes. The build review stays: never suggest leaving it out. Where the owner asks for that themselves, the commit's message says so. All else stays.
 - **rule.loopchange:** A change to the loop goes into the local workflow, never into memory.
 - **rule.issuefirst:** In a public repository, an open security weakness stays private, its issue and plan too, until its fix is released; a push that would publish the fix before then is named as such.
 - **rule.livecheck:** Before running a program that can install, register or remove something on the machine outside the project, read what it can write, ask the owner, and compare what could change before and after.

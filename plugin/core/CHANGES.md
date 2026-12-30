@@ -2,6 +2,15 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.31.0.186
+
+An issue is filed fast, with no look for its fix, and an agent never suggests leaving out a build review on the short path.
+
+- Added [rule.fastissue](WORKFLOW.md#rule.fastissue): an issue the owner asks for is filed at once, with only the research its text needs; no fix is looked for, the cause is not traced and nothing is run to reproduce it, unless the owner asks for that too; its case is added to step 1, Take the issue.
+- Changed [rule.issuetext](WORKFLOW.md#rule.issuetext): why it happens and what a fix touches are asked for only where they are known.
+- Changed [rule.shortpath](WORKFLOW.md#rule.shortpath): the ask no longer offers to leave the build review out, which goes only where the owner asks for that; the path is also called short path mode, the fast path or fast path mode, and an owner who asks for it by name has said yes to it; `LOOP.md` names it so too, and its table asks for the related issues only where a plan follows; its case is added to step 1.
+- Changed [rule.waivereview](WORKFLOW.md#rule.waivereview): on the short path the agent never suggests leaving a build review out.
+
 ## 0.30.2.185
 
 Three lessons of building the review roles, and a number put right.

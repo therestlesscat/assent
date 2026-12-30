@@ -71,6 +71,12 @@ class Agents(unittest.TestCase):
                               "look for `AGENTS.md` and `CLAUDE.md` before you run anything."):
                     self.assertIn(words, body)
 
+    def test_the_build_review_is_never_offered_away_on_the_short_path(self):
+        # The offer was in the core once, and the owner had it taken out.
+        for text in (RULES["rule.shortpath"], RULES["rule.waivereview"], read("plugin", "core", "LOOP.md").split("**rule.shortpath:**")[1].split("\n")[0]):
+            self.assertRegex(text, r"never suggests?\b")
+            self.assertNotRegex(text, r"offers? to leave out")
+
 
 if __name__ == "__main__":
     unittest.main()

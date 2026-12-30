@@ -1026,7 +1026,8 @@ class Reviews(unittest.TestCase):
     def test_what_is_refused_on_one_machine_leaves_the_teams_agent(self):
         for local, counts in (({"model": "claude-opus-5-5"}, "agent a:b"), ({"model": "opus!"}, "agent a:b"), ({"efort": "low"}, "agent a:b"), ("opus", "agent a:b"),
                               ({"model": "claude-opus-5-5", "effort": "low"}, "effort low"), ({"model": "claude-opus-5-5", "effort": "default"}, "agent a:b"),
-                              ({"agent": "a b", "effort": "default"}, "agent a:b"), ({"agent": "a b"}, "agent a:b"), ({"agent": "a b", "model": "opus", "effort": "low"}, "model opus, effort low")):
+                              ({"agent": "a b", "effort": "default"}, "agent a:b"), ({"agent": "a b"}, "agent a:b"), ({"agent": "a b", "model": "opus", "effort": "low"}, "model opus, effort low"),
+                              ({"agent": "a b", "model": "opus", "effort": "default"}, "model opus"), ({"efort": "low", "effort": "default"}, "agent a:b")):
             with self.subTest(local=local):
                 self.set({"roles": {"breaker": {"claude": {"agent": "a:b"}}}}, {"roles": {"breaker": {"claude": local}}})
                 code, said = self.ask()
@@ -1040,6 +1041,10 @@ class Reviews(unittest.TestCase):
                     self.set({"roles": {"breaker": {program: {"agent": "a:b", "model": model}}}}, {"roles": {"breaker": {program: local}}})
                     self.assertEqual(self.ask(program), (0, [self.who(self.OWN.replace("breaker", f"breaker{counts}")),
                                      f"assent: wrong, and left out, which the owner is told: {SET}: reviews.roles.breaker.{program} sets model beside agent, whose own file holds them."]))
+
+    def test_an_effort_left_out_beside_an_agent_stays_out(self):
+        self.set({"roles": {"breaker": {"claude": {"agent": "a:b", "effort": "low"}}}}, {"roles": {"breaker": {"claude": {"agent": "default"}}}})
+        self.assertEqual(self.ask()[1][0], self.who(self.OWN))
 
     def test_one_machines_effort_leaves_the_teams_model(self):
         self.set({"roles": {"breaker": {"claude": {"model": "opus", "effort": "high"}}}}, {"roles": {"breaker": {"claude": {"effort": "low"}}}})
