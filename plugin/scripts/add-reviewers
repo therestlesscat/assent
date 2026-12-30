@@ -1,0 +1,4 @@
+#!/bin/sh
+# add-reviewers: the default reviewers' settings and instructions, where a project lacks them (#122, #123). It runs plugin/lib/add-reviewers.py with the Python the launcher finds (#17).
+case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
+exec sh "$here/../hooks/run.sh" add-reviewers "$@"

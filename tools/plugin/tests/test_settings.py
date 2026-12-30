@@ -243,14 +243,14 @@ class Reviews(Case):
 
     def test_a_list_gives_an_agent_for_each_name_and_a_file_its_words(self):
         reviews = {"commit": ["breaker", "security"], "roles": {"breaker": {"claude": {"model": "opus", "effort": "high"}, "codex": {"effort": "low"}}}}
-        extra, own = ".assent/roles/breaker.md added to its role", "security (.assent/roles/security.md is its role)"
+        extra, own = ".assent/roles/breaker.md is its role", "security (.assent/roles/security.md is its role)"
         for program, mine in (("claude", "model opus, effort high"), ("codex", "effort low")):
             self.assertEqual(self.told(reviews, program, files={"security.md": "x\n", "breaker.md": "x\n"}),
                              f"a plan by 2: architect, breaker ({mine}, {extra}); a commit by 2: breaker ({mine}, {extra}), {own}")
 
-    def test_a_file_alone_adds_to_a_role(self):
+    def test_a_file_alone_is_the_role(self):
         self.assertEqual(self.told(files={"checker.md": "x\n"}),
-                         "a plan by 2: architect, breaker; a commit by 2: checker (.assent/roles/checker.md added to its role), breaker")
+                         "a plan by 2: architect, breaker; a commit by 2: checker (.assent/roles/checker.md is its role), breaker")
 
     def test_default_is_the_sessions_own_as_a_field_left_out_is(self):
         team = {"roles": {"breaker": {"claude": {"model": "default", "effort": "default"}, "codex": {"model": "gpt-6.3-astra", "effort": "default"}}}}

@@ -254,7 +254,7 @@ class Sh(unittest.TestCase):
         self.assertEqual((r.returncode, json.loads(r.stdout or "null")), (0, OFF_JSON), r.stderr)
 
     def test_no_python_a_plugin_command_says_so_and_exits_3(self):
-        for name in ("check-settings", "check-keys", "reviewers"):
+        for name in ("check-settings", "check-keys", "reviewers", "add-reviewers"):
             with self.subTest(name=name):
                 r = self.run_sh(name, path_dirs=["empty"], cwd=self.tmp.name)  # a folder that is not set up (#110)
                 self.assertEqual((r.returncode, r.stdout, r.stderr.decode("utf-8")), (3, b"", OFF + "\n"))
@@ -457,7 +457,7 @@ class PowerShell(unittest.TestCase):
         self.assertFalse(os.path.exists(self.mark), "git was started")
 
     def test_no_python_a_plugin_command_says_so_and_exits_3(self):
-        for name in ("check-settings", "check-keys", "reviewers"):
+        for name in ("check-settings", "check-keys", "reviewers", "add-reviewers"):
             with self.subTest(name=name):
                 r = self.run_ps(name, path_dirs=[SYSTEM32], cwd=self.tmp.name)  # a folder that is not set up (#110)
                 self.assertEqual((r.returncode, r.stderr.decode("utf-8").strip()), (3, OFF))
@@ -473,7 +473,7 @@ class Shipped(unittest.TestCase):
             self.assertTrue(r.stdout.strip().endswith("eol: lf"), r.stdout)
 
     def test_the_entry_points_are_executable_and_keep_lf_endings(self):
-        for name in ("check-settings", "check-keys", "reviewers"):
+        for name in ("check-settings", "check-keys", "reviewers", "add-reviewers"):
             path = f"plugin/scripts/{name}"
             mode = subprocess.run(["git", "-C", ROOT, "ls-files", "-s", path], capture_output=True, text=True,
                                   timeout=60).stdout.split(" ")[0]

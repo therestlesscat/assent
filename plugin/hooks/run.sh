@@ -61,6 +61,6 @@ set_up() {
 off="assent: the plugin's hooks are off: no Python 3.8 or newer was found as python3, python or py. Install Python 3, then start a new session."
 case $what in
   load) set_up && printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' "$off" "$off" ;;
-  check-settings|check-keys|reviewers) printf '%s\n' "$off" >&2; exit 3 ;;
+  check-settings|check-keys|reviewers|add-reviewers) printf '%s\n' "$off" >&2; exit 3 ;;
 esac
 exit 0

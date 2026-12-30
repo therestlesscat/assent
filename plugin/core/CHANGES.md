@@ -2,6 +2,14 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.31.1.187
+
+A project holds the instructions of the core's own reviewers, to read and to change, and a proposal for the core is never filed unseen.
+
+- Changed [setting.reviewers](WORKFLOW.md#setting.reviewers): a file in `.assent/roles/` with the name of one of the core's roles takes the place of the core's words for it; until now it was added to them, so one written to be added now stands alone. An agent file copied from the plugin's before this is copied again, to follow such a file. From assent#123.
+- Changed [rule.reviewroles](WORKFLOW.md#rule.reviewroles): a role with a file there has that file in place of its rule, the core's own roles too. From assent#123.
+- Changed [rule.fastissue](WORKFLOW.md#rule.fastissue): a proposal for the core is not filed at once, but shown first and filed on a yes, as rule.proposecore says. From assent#122.
+
 ## 0.31.0.186
 
 An issue is filed fast, with no look for its fix, and an agent never suggests leaving out a build review on the short path.

@@ -26,6 +26,7 @@ TOOLS = {"architect": READS, "checker": READS, "breaker": READS + ", Edit, Write
          "reviewer": READS + ", Edit, Write"}  # a role of the project's own (setting.reviewers)
 
 
+LEAD = "Where your brief names a file in `.assent/roles/`, that file is your role, in place of the rest of this paragraph: read it first, whole. "
 OWN_ROLE = "It is the file in `.assent/roles/` that your brief names. Read it first, whole. Where it is missing, or your brief names none, say so as your report and stop."
 
 
@@ -66,10 +67,21 @@ class Agents(unittest.TestCase):
             with self.subTest(agent=name):
                 body = agent(name)[1]
                 self.assertEqual(re.findall(r"^\*\*(Your role|How you work)\.\*\* (.*)$", body, re.M),
-                                 [("Your role", OWN_ROLE if name == "reviewer" else rule(f"rule.{name}")), ("How you work", rule("rule.reviewreport"))])
+                                 [("Your role", OWN_ROLE if name == "reviewer" else LEAD + rule(f"rule.{name}")), ("How you work", rule("rule.reviewreport"))])
                 for words in ("Its files, `.assent/core/` and what `CLAUDE.md` imports from there, are for the session that started you: leave them unread, unless the change is to them.",
                               "look for `AGENTS.md` and `CLAUDE.md` before you run anything."):
                     self.assertIn(words, body)
+
+    def test_a_projects_copy_of_each_role_starts_as_the_cores_words(self):
+        # #123: what setup copies into .assent/roles/. The file takes the place of the built-in words, so it holds them whole.
+        folder = os.path.join(ROOT, "plugin", "roles")
+        self.assertEqual(sorted(os.listdir(folder)), ["architect.md", "breaker.md", "checker.md"])
+        for name in ("architect", "breaker", "checker"):
+            with self.subTest(role=name):
+                title, words = read("plugin", "roles", name + ".md").split("\n", 1)
+                self.assertEqual((title, " ".join(words.split())), (f"# {name.capitalize()}", rule(f"rule.{name}")))
+        self.assertIn("has that file in place of its rule, the core's own roles too", RULES["rule.reviewroles"])
+        self.assertIn("in place of the core's words where it is one of the core's own", CORE)
 
     def test_the_build_review_is_never_offered_away_on_the_short_path(self):
         # The offer was in the core once, and the owner had it taken out.

@@ -20,6 +20,7 @@ PLUGIN = os.path.join(ROOT, "plugin")
 SETUP = os.path.join(PLUGIN, "skills", "setup")
 sys.path.insert(0, os.path.join(PLUGIN, "lib"))
 import keycheck  # noqa: E402
+import reviewers  # noqa: E402
 import settings  # noqa: E402
 
 
@@ -184,6 +185,36 @@ class Project(unittest.TestCase):
             json.dump(settings_example(claude, codex), f)
         return root, env
 
+    def test_it_writes_the_default_reviewers_whole_and_the_readme_shows_the_same(self):
+        own = {"model": "default", "effort": "default"}
+        default = dict(reviewers.DEFAULT, roles={role: {"claude": own, "codex": own} for role in reviewers.ROLES})
+        self.assertEqual(settings_example("claude-docs", "markdown").get("reviews"), default)  # #122: seen where it is changed
+        shown = read(os.path.join(ROOT, "README.md")).split("### Choose your reviewers\n")[1]
+        self.assertIn("Setup writes this default into `.assent/settings.json`:", shown)
+        self.assertEqual(json.loads("{" + re.search(r"```json\n(.*?)```", shown, re.S)[1] + "}")["reviews"], default)
+        with tempfile.TemporaryDirectory() as tmp:
+            root, env = self.make(tmp, "claude-docs", "markdown")
+            r = subprocess.run([sys.executable, os.path.join(PLUGIN, "lib", "check-settings.py")], cwd=root, capture_output=True, text=True, timeout=60, env=env)
+            self.assertEqual((r.returncode, [l for l in r.stderr.splitlines() if l.startswith("reviews in ")]),
+                             (0, [f"reviews in {p}: a plan by 2: architect, breaker; a commit by 2: checker, breaker" for p in ("claude", "codex")]), r.stdout)
+
+    def test_it_copies_each_built_in_reviewers_instructions_never_over_one_that_is_there(self):
+        for role in reviewers.ROLES:
+            self.assertIn(f"`.assent/roles/{role}.md`", SKILL)
+        self.assertIn("copied from `<plugin>/roles/`, each only where no file of that name is there.", SKILL)
+        with tempfile.TemporaryDirectory() as tmp:
+            root, env = self.make(tmp, "claude-docs", "markdown")
+            copy = lambda role: subprocess.run([os.path.join(PLUGIN, "scripts", "assent-copy"), f"roles/{role}.md", ".assent/roles/"], cwd=root, capture_output=True, text=True, timeout=60, env=env)
+            self.assertEqual([copy(role).returncode for role in reviewers.ROLES], [0, 0, 0])
+            r = subprocess.run([sys.executable, os.path.join(PLUGIN, "lib", "check-settings.py")], cwd=root, capture_output=True, text=True, timeout=60, env=env)
+            self.assertIn("a commit by 2: checker (.assent/roles/checker.md is its role), breaker (.assent/roles/breaker.md is its role)", r.stderr)
+            self.assertEqual((r.returncode, copy("breaker").returncode), (0, 1))
+
+    def test_a_value_that_is_there_is_never_changed_and_this_repositorys_own_are_valid(self):
+        self.assertIn("a value already in a settings file is never changed: setup only adds a key a settings file lacks, on a yes", SKILL)
+        r = subprocess.run([sys.executable, os.path.join(PLUGIN, "lib", "check-settings.py")], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout)  # a role misspelled here would fail no other test
+
     def test_the_lines_it_adds_name_files_it_writes(self):
         claude, agents = re.findall(r"```markdown\n(.*?)```", SKILL, re.S)
         with tempfile.TemporaryDirectory() as tmp:
@@ -217,7 +248,7 @@ class Project(unittest.TestCase):
         # No bash or sh before it: "don't ask again" then covers every copy, not the one command (#107).
         names = re.findall(r'`"<plugin>/scripts/([^"]*)"', SKILL)
         self.assertEqual(sorted(names), ["assent-copy", "check-keys", "check-settings"])
-        self.assertEqual(sorted(os.listdir(os.path.join(PLUGIN, "scripts"))), sorted([*names, "reviewers"]))  # the session's own (#18)
+        self.assertEqual(sorted(os.listdir(os.path.join(PLUGIN, "scripts"))), sorted([*names, "add-reviewers", "reviewers"]))  # the update command's (#122), and the session's own (#18)
         self.assertNotIn('bash "<plugin>', SKILL)
 
     def test_the_plugin_has_no_bin_folder(self):

@@ -348,7 +348,17 @@ def next_step(pending, behind, codex):
         does.append(f"asks you about {behind[2]} local rule{'s' if behind[2] > 1 else ''} that may need a change")
     elif behind:
         does.append(f"raises the version in {LOCAL}, as no local rule names what changed")
-    if pending:
+    mine = json_object(COMMITTED) if os.path.isfile(COMMITTED) else None  # with none, or a broken one, setup is what is left
+    adds = [f"adds the default reviewers to {COMMITTED}"] if mine is not None and "reviews" not in mine else []  # #122
+    try:
+        sys.path.insert(0, os.path.join(PLUGIN, "lib"))
+        import reviewers
+        if mine is not None and reviewers.lacking(settings_files()):
+            adds.append(f"adds the reviewers' instructions to {reviewers.FOLDER}/")  # #123
+    except Exception:  # never at the cost of what else the hook hands over
+        pass
+    does += adds
+    if pending or adds:
         does.append("prepares the commit")
     what = (f"the core was updated from {pending[0]} to {pending[1]}." if pending and pending[0] else
             f"the core is {behind[1]}, and this project's local rules were last checked against {behind[0]}.")

@@ -68,7 +68,7 @@ function Test-SetUp {
 $off = "assent: the plugin's hooks are off: no Python 3.8 or newer was found as python3, python or py. Install Python 3, then start a new session."
 if ($what -eq 'load') {
   if (Test-SetUp) { [Console]::Out.Write("{`"systemMessage`": `"$off`", `"hookSpecificOutput`": {`"hookEventName`": `"SessionStart`", `"additionalContext`": `"$off`"}}`n") }
-} elseif ($what -in @('check-settings', 'check-keys', 'reviewers')) {
+} elseif ($what -in @('check-settings', 'check-keys', 'reviewers', 'add-reviewers')) {
   [Console]::Error.WriteLine($off)
   exit 3
 }

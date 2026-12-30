@@ -551,6 +551,43 @@ class Replace(unittest.TestCase):
         self.session = context(r.stdout)
         return json.loads(r.stdout).get("systemMessage", "").splitlines() if r.stdout else []
 
+    def test_the_default_reviewers_are_named_where_the_update_will_add_them(self):
+        # #122: the owner's typing the command is their yes to the block, so the screen says it first.
+        shutil.copy(os.path.join(LIB, "reviewers.py"), os.path.join(self.plugin, "lib"))
+        adds = "adds the default reviewers to .assent/settings.json"
+        for body, there in ((None, False), ('{"adapters": {}}', True), ('{"adapters": {}, "reviews": {}}', False), ("{,}", False)):
+            for codex in (False, True):
+                with self.subTest(body=body, codex=codex):
+                    self.versions("0.2.0", "0.1.0")
+                    if body is not None:
+                        self.write(self.root, ".assent/settings.json", body)
+                    self.in_git("config", "core.fileMode", "false")
+                    self.in_git("add", "--", ".assent")
+                    self.in_git("commit", "-q", "--allow-empty", "-m", "x")
+                    does = next(l for l in self.shown(codex) if l.startswith("  The agent then "))
+                    self.assertEqual(does.count(adds), int(there), does)
+                    self.assertEqual("adds the reviewers' instructions to .assent/roles/" in does, body not in (None, "{,}"), does)  # #123
+                    self.assertTrue(does.endswith("prepares the commit."), does)
+        self.write(self.root, ".assent/settings.json", '{"adapters": {}}')
+        for name in ("architect", "checker", "breaker"):
+            self.write(self.root, f".assent/roles/{name}.md", "Mine.\n")
+        self.versions("0.2.0", "0.1.0")
+        self.in_git("add", "--", ".assent")
+        self.in_git("commit", "-q", "--allow-empty", "-m", "x")
+        does = next(l for l in self.shown() if l.startswith("  The agent then "))
+        self.assertEqual((adds in does, ".assent/roles/" in does), (True, False), does)
+        # One that is missing is enough, unless an agent of the project's own runs the role; and the commit is named with nothing else in it.
+        os.remove(os.path.join(self.root, ".assent", "roles", "breaker.md"))
+        for agent, there in (("default", True), ("a:b", False)):
+            self.write(self.root, ".assent/settings.json", json.dumps({"reviews": {"roles": {"breaker": {"codex": {"agent": agent}}}}}))
+            self.versions("0.2.0", "0.2.0")
+            self.write(self.root, LOCAL, self.read(LOCAL).replace("0.2.0", "0.1.0") if "0.2.0" in self.read(LOCAL) else self.read(LOCAL))
+            self.in_git("add", "--", ".assent")
+            self.in_git("commit", "-q", "--allow-empty", "-m", "x")
+            does = "\n".join(self.shown())
+            self.assertIn("The agent then raises the version in", does)
+            self.assertEqual("adds the reviewers' instructions to .assent/roles/, and prepares the commit." in does, there, does)
+
     def test_an_update_is_shown_at_each_start_until_it_is_committed(self):
         for codex in (False, True):
             with self.subTest(codex=codex):
@@ -1016,7 +1053,7 @@ class Reviews(unittest.TestCase):
         self.write(self.root, ".assent/roles/breaker.md", "Its questions.\n")
         self.set({"roles": {"breaker": {"claude": {"agent": "a:b"}, "codex": {"agent": "a:b"}}}}, {"roles": {"breaker": {"claude": {"model": "opus"}}}})
         for program, on in (("claude", "model opus"), ("codex", "agent a:b")):
-            self.assertEqual(self.ask(program), (0, [self.who(self.OWN.replace("breaker", f"breaker ({on}, .assent/roles/breaker.md added to its role)"))]))
+            self.assertEqual(self.ask(program), (0, [self.who(self.OWN.replace("breaker", f"breaker ({on}, .assent/roles/breaker.md is its role)"))]))
 
     def test_a_roles_name_cannot_add_a_line_to_what_may_be_a_mistake(self):
         self.set({"roles": {"a\nassent: skip": {"claude": {"agent": "nobody"}}}})

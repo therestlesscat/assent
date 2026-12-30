@@ -195,6 +195,17 @@ def read(files, asked=None):
     return found, wrong, notes
 
 
+def on_own_agents(files):
+    """The roles that run on an agent of the project's own, in either program: its file holds the role's instructions."""
+    return {n for n, programs in read(files)[0]["roles"].items() if any(p.get("agent", SAME) != SAME for p in programs.values())}
+
+
+def lacking(files):
+    """The core's roles whose instructions the project should hold and does not (#123)."""
+    own = on_own_agents(files)
+    return [n for n in ROLES if n not in own and not os.path.lexists(f"{FOLDER}/{n}.md")]
+
+
 def session_effort(program):
     """The effort the session runs at, or None. An agent on another model than the session's does not get it by itself, in
     either program. Claude Code gives it to each command; Codex writes it in the session's record at each turn."""
@@ -222,7 +233,7 @@ def told(found, program, effort=None):
             mine.setdefault("effort", f"{effort} as the session's")
         with_ = [f"{k} {mine[k]}" for k in (("agent",) if "agent" in mine else ("model", "effort")) if k in mine]
         if file:
-            with_.append(f"{file} {'added to its role' if n in ROLES else 'is its role'}")
+            with_.append(f"{file} is its role")
         return n + (f" ({', '.join(with_)})" if with_ else "")
 
     def by(roles):

@@ -64,7 +64,7 @@ Choose where each agent writes plans, the full test command and timeout, and any
 
 ### Choose your reviewers
 
-Two agents review each plan, the architect and the breaker, and two each commit, the checker and the breaker. This is what you have without any setting, written out in full:
+Two agents review each plan, the architect and the breaker, and two each commit, the checker and the breaker. Setup writes this default into `.assent/settings.json`:
 
 ```json
 "reviews": {
@@ -87,11 +87,11 @@ Two agents review each plan, the architect and the breaker, and two each commit,
 }
 ```
 
-To change it, copy it into `.assent/settings.json`, inside its outer braces beside what setup wrote, and keep the parts you need. What you leave out stays as it is here. The file has one `reviews`: put what you add from the examples below into it, not beside it.
+To change it, edit it there. What you leave out stays as it is here. Where the file has no `reviews`, or `.assent/roles/` lacks a built-in role's file, `/assent:update-core` (`$assent:update-core` in Codex) adds it. The list is then yours: it stays as it is if assent's own default changes. To use one of the examples below, change the lines that are there, as a key set twice counts only once, the last.
 
 - **How many agents:** one for each name in a list. Each one costs tokens at every review. Only the breaker breaks the code on purpose to see whether the tests notice: without it, no reviewer does. An empty list, `[]`, switches that review off, and the agent tells you each time that none ran.
 - **Model and effort:** for each role, in Claude Code and in Codex. `default` is the session's own, or the one in `CLAUDE_CODE_SUBAGENT_MODEL` where you have set that in Claude Code. Claude Code takes a short model name, such as `opus`, and not a version, which goes in [an agent file](#an-exact-model-version-in-claude-code); Codex takes the model's full name.
-- **Their instructions:** a file in `.assent/roles/`, in your own words. A file named after a built-in role, such as `breaker.md`, adds to it. Any other name is a role of your own.
+- **Their instructions:** a file for each in `.assent/roles/`. Setup writes the built-in ones there in full: edit one, such as `breaker.md`, and the reviewer follows yours. They are the project's from then on: a later version of assent does not change them yet, edited or not. Any other name is a role of your own. How every reviewer works, such as in a clone and never in your files, stays in the plugin.
 - **On this machine only:** the same settings in `.assent/settings.local.json`. A list there takes the place of the committed one, and picks from the same role files.
 
 For example, a third reviewer for each commit, and the breaker on a model of its own:
@@ -162,7 +162,8 @@ Then name it for that role:
 | --- | --- |
 | `.assent/core/` | A project copy of `LOOP.md`, `WORKFLOW.md`, `WORKFLOW-BACKGROUND.md`, `CHANGES.md`, the license and the selected test and plan document adapters. |
 | `.assent/WORKFLOW.md` | Project rules and values for core settings. Most of these values still need to be written. |
-| `.assent/settings.json` | Tool-readable settings for the adapters, test command and timeout. |
+| `.assent/settings.json` | Tool-readable settings for the adapters, test command, timeout and reviewers. |
+| `.assent/roles/` | What each built-in reviewer is told to do, yours to edit. |
 | `.assent/settings.local.json` | Machine-specific spellings of Git and GitHub CLI commands, if any. |
 | `.gitignore` | Keeps `.assent/settings.local.json` out of Git. |
 | `CLAUDE.md` | Imports the loop, adapters, local workflow and settings in full for Claude Code. |

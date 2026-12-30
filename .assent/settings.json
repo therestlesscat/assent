@@ -3,5 +3,23 @@
   "adapters": {
     "testrun": { "name": "command", "command": "tools/test", "timeout": 300 },
     "plandoc": { "claude": { "name": "claude-docs" }, "codex": { "name": "chatgpt-pages" } }
+  },
+  "reviews": {
+    "plan": ["architect", "breaker"],
+    "commit": ["checker", "breaker"],
+    "roles": {
+      "architect": {
+        "claude": { "model": "default", "effort": "default" },
+        "codex": { "model": "default", "effort": "default" }
+      },
+      "checker": {
+        "claude": { "model": "default", "effort": "default" },
+        "codex": { "model": "default", "effort": "default" }
+      },
+      "breaker": {
+        "claude": { "model": "default", "effort": "default" },
+        "codex": { "model": "default", "effort": "default" }
+      }
+    }
   }
 }
