@@ -2,6 +2,15 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.30.2.185
+
+Three lessons of building the review roles, and a number put right.
+
+- Changed [rule.editinplace](WORKFLOW.md#rule.editinplace): a plan's round line names each question the round drops, with why; its case is added to step 4, The owner's round. From assent#18.
+- Changed [rule.posting](WORKFLOW.md#rule.posting): what checks a comment's text runs before the post, in a call of its own; its case is added to step 5, Post, then build. From assent#18.
+- Changed [rule.namebreaks](WORKFLOW.md#rule.namebreaks): a break that no test notices is told as a missing test, not as a fault of the code; its case is added to step 7, Build review. From assent#18.
+- Background [rule.reviewreport](WORKFLOW.md#rule.reviewreport): the eight checkers sent to the core read 22 to 82 KB of it, not 22 to 98, as one read had been counted twice. From assent#18.
+
 ## 0.30.1.184
 
 A reviewer can run on an agent the project has defined itself, and with it on an exact version of a model in Claude Code.

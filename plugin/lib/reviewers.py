@@ -168,13 +168,14 @@ def read(files, asked=None):
                             mine[k] = x
                         else:
                             wrong.append(f"{here} is {short(x)}, not the name of one")
-                    if mine:
-                        now = found["roles"].setdefault(role, {}).setdefault(program, {})
-                        if "agent" not in mine:
-                            now.pop("agent", None)  # an earlier file's: a model or an effort that counts takes its place
-                        now.update(mine)
                     beside = [k for k in ("model", "effort") if mine.get(k, SAME) != SAME] if mine.get("agent", SAME) != SAME else []
                     wrong += [f"{there} sets {' and '.join(beside)} beside agent, whose own file holds them"] if beside else []
+                    if mine:
+                        now = found["roles"].setdefault(role, {}).setdefault(program, {})
+                        if "agent" not in mine and (len(mine) == len(started) or set(mine.values()) != {SAME}):
+                            now.pop("agent", None)  # an earlier file's: a model or an effort that counts takes its place, and
+                            # `default` does where nothing beside it is refused
+                        now.update({k: v for k, v in mine.items() if k not in beside})
     try:
         there = [f[:-3] for f in sorted(os.listdir(FOLDER)) if f.endswith(".md") and f[0] != "." and f != "README.md"]
     except FileNotFoundError:

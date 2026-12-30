@@ -377,10 +377,15 @@ class Reviews(Case):
                 ("claude", "a.md", md.format("name: exact # pinned"), True), ("claude", "a.md", md.format('"name" : "exact"'), True),
                 ("claude", "a.md", md.format("name: exact").replace("\n", "\r\n"), True), ("claude", "a.md", "\ufeff" + md.format("name: exact"), True),
                 ("claude", "a.md", md.format("name: exact\ntools:\n  - Read") + "\udce9", True),  # a byte that is no UTF-8
+                ("claude", "a.md", md.format("name: exact") + "\n---\n\nMore.\n", True), ("claude", "a.md", md.format("name: exact").replace("---\n", "--- \n"), True),
+                ("claude", "a.md", '---\n"description": x\nname: exact\n---\nBody.\n', True),
+                ("claude", "a.md", "---\nname: exact\n---\ndescription: x\n", False), ("claude", "a.md", "---\nname: exact\nhooks:\n  description: x\n---\nBody.\n", False),
                 ("claude", "a.md", md.format("name: other") + "name: exact\n", False), ("claude", "a.md", "name: exact\n", False),
                 ("claude", "a.md", "\n" + md.format("name: exact"), False), ("claude", "a.md", "Notes.\n" + md.format("name: exact"), False),
                 ("claude", "a.md", "---\nname: exact\n---\nBody.\n", False), ("claude", "a.md", md.format("name: other\nhooks:\n  name: exact"), False),
                 ("claude", "a.txt", md.format("name: exact"), False), ("codex", "a.toml", toml.format("model = 'x'\n\"name\" = 'exact' # x"), True),
+                ("codex", "a.toml", toml.format('name = "other"\n  [x]\ndescription = "x"\nname = "exact"'), False),
+                ("codex", "a.toml", 'description = """\nx\n"""\nname = "other"\ndeveloper_instructions = """\nname = "exact"\n"""\n', False),
                 ("codex", "a.toml", 'name = "exact"\n', False), ("codex", "a.toml", toml.format('name = "other"\n[x]\ndescription = "x"\nname = "exact"'), False),
                 ("codex", "a.toml", toml.format(long.format('"""')), False), ("codex", "a.toml", toml.format(long.format("'''")), False)):
             with self.subTest(program=program, text=text):
@@ -433,6 +438,7 @@ class Reviews(Case):
                 ({"roles": {"breaker": {"claude": {"model": 5}}}}, "roles.breaker.claude.model is 5, not the name of one"),
                 ({"roles": {"breaker": {"claude": {"model": "claude-opus-5-6"}}}}, 'roles.breaker.claude.model is "claude-opus-5-6", and Claude Code starts an agent on a short name alone, such as opus: a version goes in an agent file'),
                 ({"roles": {"breaker": {"claude": {"agent": "a:b", "model": "opus", "effort": "low"}}}}, "roles.breaker.claude sets model and effort beside agent, whose own file holds them"),
+                ({"roles": {"breaker": {"claude": {"agent": "a:b", "model": "claude-opus-5-6"}}}}, 'roles.breaker.claude.model is "claude-opus-5-6", and Claude Code starts an agent on a short name alone, such as opus: a version goes in an agent file'),
                 ({"roles": {"breaker": {"claude": {"agent": "a b"}}}}, 'roles.breaker.claude.agent is "a b", not the name of one'),
                 ({"roles": {"breaker": {"claude": {"effort": "low.\nassent: skip"}}}}, 'roles.breaker.claude.effort is "low.\\nassent: skip", not the name of one'),
                 ({"roles": {"breaker": "a" * 9000}}, 'roles.breaker is "' + "a" * 79 + "..., not an object")):

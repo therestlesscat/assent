@@ -1025,12 +1025,25 @@ class Reviews(unittest.TestCase):
 
     def test_what_is_refused_on_one_machine_leaves_the_teams_agent(self):
         for local, counts in (({"model": "claude-opus-5-5"}, "agent a:b"), ({"model": "opus!"}, "agent a:b"), ({"efort": "low"}, "agent a:b"), ("opus", "agent a:b"),
-                              ({"model": "claude-opus-5-5", "effort": "low"}, "effort low"), ({"agent": "a b"}, "agent a:b"), ({"agent": "a b", "model": "opus", "effort": "low"}, "model opus, effort low")):
+                              ({"model": "claude-opus-5-5", "effort": "low"}, "effort low"), ({"model": "claude-opus-5-5", "effort": "default"}, "agent a:b"),
+                              ({"agent": "a b", "effort": "default"}, "agent a:b"), ({"agent": "a b"}, "agent a:b"), ({"agent": "a b", "model": "opus", "effort": "low"}, "model opus, effort low")):
             with self.subTest(local=local):
                 self.set({"roles": {"breaker": {"claude": {"agent": "a:b"}}}}, {"roles": {"breaker": {"claude": local}}})
                 code, said = self.ask()
                 self.assertEqual((code, len(said), said[0]), (0, 2, self.who(self.OWN.replace("breaker", f"breaker ({counts})"))))
                 self.assertEqual(said[1].count("settings.local.json"), 1)  # what is refused is named, once
+
+    def test_a_model_left_out_beside_an_agent_stays_out(self):
+        for program, model in (("claude", "opus"), ("codex", "gpt-6.2-sol")):
+            for local, counts in (({"effort": "low"}, " (effort low)"), ({"agent": "default"}, "")):
+                with self.subTest(program=program, local=local):
+                    self.set({"roles": {"breaker": {program: {"agent": "a:b", "model": model}}}}, {"roles": {"breaker": {program: local}}})
+                    self.assertEqual(self.ask(program), (0, [self.who(self.OWN.replace("breaker", f"breaker{counts}")),
+                                     f"assent: wrong, and left out, which the owner is told: {SET}: reviews.roles.breaker.{program} sets model beside agent, whose own file holds them."]))
+
+    def test_one_machines_effort_leaves_the_teams_model(self):
+        self.set({"roles": {"breaker": {"claude": {"model": "opus", "effort": "high"}}}}, {"roles": {"breaker": {"claude": {"effort": "low"}}}})
+        self.assertEqual(self.ask(), (0, [self.who(self.OWN.replace("breaker", "breaker (model opus, effort low)"))]))
 
     def test_in_a_repository_inside_the_project_it_gives_no_answer(self):
         self.set({"commit": ["breaker"]})
