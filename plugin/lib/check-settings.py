@@ -43,7 +43,7 @@ def main(argv):
     merged, fails = settings.check(root, PLUGIN)
     os.chdir(root)
     files = [(p, v) for p, v in load.settings_files() if v is not None or p not in (settings.COMMITTED, settings.LOCAL)]  # named above
-    found, wrong, idle = reviewers.read(files)
+    found, wrong, notes = reviewers.read(files)
     fails += wrong
     if merged is not None and any("reviews" in (v or {}) for _, v in files):
         merged["reviews"] = found
@@ -53,8 +53,8 @@ def main(argv):
         print(json.dumps(merged, indent=2))
         for program in ("claude", "codex"):
             print(f"reviews in {program}: {reviewers.told(found, program)}", file=sys.stderr)
-        if idle:
-            print(f"named by no review: {', '.join(idle)}", file=sys.stderr)
+        if notes:
+            print(f"this may be a mistake: {'; '.join(notes)}", file=sys.stderr)
     print(f"settings check: {len(fails)} failures", file=sys.stderr)
     return 1 if fails else 0
 

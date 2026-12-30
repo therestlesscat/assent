@@ -219,7 +219,7 @@ class Reviews(Case):
     OWN = "a plan by 2: architect, breaker; a commit by 2: checker, breaker"
     NOT = "which is no role of the core, and .assent/roles/{0}.md is missing, empty or cannot be read"
 
-    def told(self, reviews=None, program="claude", local=None, files={}):
+    def told(self, reviews=None, program="claude", local=None, files={}, env={}):
         """Who reviews as the check says it, or what it says is wrong."""
         os.makedirs(os.path.join(self.root, ".assent", "roles"), exist_ok=True)
         for name, text in files.items():
@@ -228,9 +228,10 @@ class Reviews(Case):
         if local is not None:
             self.put(L, {"reviews": local})
         r = subprocess.run(["sh", os.path.join(self.plugin, "scripts", "check-settings")], cwd=self.root,
-                           capture_output=True, text=True, timeout=60, env=clean_env())
+                           capture_output=True, text=True, timeout=60,
+                           env=dict({k: v for k, v in clean_env().items() if k not in ("CLAUDE_CONFIG_DIR", "CODEX_HOME")}, **dict({"HOME": self.tmp.name}, **env)))
         self.assertNotIn("Traceback", r.stderr)
-        self.idle = [l for l in r.stderr.splitlines() if l.startswith("named by no review: ")]
+        self.notes = [l for l in r.stderr.splitlines() if l.startswith("this may be a mistake: ")]
         if r.returncode:
             return r.stdout.splitlines()
         self.printed = json.loads(r.stdout).get("reviews", {})
@@ -302,19 +303,117 @@ class Reviews(Case):
             self.assertEqual(self.told(example, program, files={"security.md": file}),
                              f"a plan by 2: architect, breaker ({mine}); a commit by 3: checker, breaker ({mine}), security (.assent/roles/security.md is its role)")
 
+    def test_the_readmes_agent_file_and_its_settings_work_together(self):
+        self.assertEqual((len(self.readme("markdown")), len(self.readme("json"))), (2, 3))
+        top, example = self.readme("markdown")[1], json.loads("{" + self.readme("json")[2] + "}")["reviews"]
+        with open(os.path.join(ROOT, "plugin", "agents", "breaker.md"), encoding="utf-8") as f:
+            own = f.read()
+        # The plugin's own file with another name and a model, which is the session's until a version takes its place.
+        self.assertEqual(re.sub(r"(?m)^model: inherit  # .*\n", "", top, count=1), own[:own.index("\n---\n") + 5].replace("name: breaker\n", "name: exact-breaker\n"))
+        os.makedirs(os.path.join(self.root, ".claude", "agents"))
+        self.put(".claude/agents/exact-breaker.md", top + own[own.index("\n---\n") + 5:])
+        mine = "breaker (agent exact-breaker)"
+        self.assertEqual(self.told(example), f"a plan by 2: architect, {mine}; a commit by 2: checker, {mine}")
+        self.assertEqual(self.notes, [])
+
+    def test_the_readme_links_the_agent_files_it_says_to_copy(self):
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+            linked = re.findall(r"\]\((plugin/agents/[^)]*)\)", f.read())
+        self.assertEqual(linked, ["plugin/agents/breaker.md", "plugin/agents/reviewer.md"])
+        for path in linked:
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, path)), path)
+
     def test_a_local_list_takes_the_place_of_the_committed_one_and_keeps_the_rest(self):
         # Leaving out a role that has a file or a model is no mistake: that is what a local list is for.
         team = {"plan": ["architect", "breaker"], "commit": ["checker", "breaker", "security"], "roles": {"checker": {"claude": {"model": "opus"}}}}
         self.assertEqual(self.told(team, local={"plan": ["breaker"], "commit": ["breaker"], "roles": {"breaker": {"claude": {"effort": "low"}}}},
                                    files={"security.md": "x\n"}), "a plan by 1: breaker (effort low); a commit by 1: breaker (effort low)")
         self.assertEqual((self.printed["plan"], self.printed["commit"]), (["breaker"], ["breaker"]))
-        self.assertEqual(self.idle, [])
+        self.assertEqual(self.notes, [])
         self.assertEqual(self.told(team, local={"roles": {"breaker": {"claude": {"effort": "low"}}}}),
                          "a plan by 2: architect, breaker (effort low); a commit by 3: checker (model opus), breaker (effort low), security (.assent/roles/security.md is its role)")
 
     def test_what_no_review_names_is_said_and_is_no_mistake(self):
         self.assertEqual(self.told({"roles": {"perf": {"claude": {"model": "opus"}}}}, files={n: "x\n" for n in ("perf.md", "Breaker.md", "README.md", "._perf.md")}), self.OWN)
-        self.assertEqual(self.idle, ["named by no review: .assent/roles/Breaker.md, .assent/roles/perf.md"])
+        self.assertEqual(self.notes, ["this may be a mistake: .assent/roles/Breaker.md is named by no review; .assent/roles/perf.md is named by no review"])
+
+    def test_an_agent_of_the_projects_own_takes_the_place_of_the_roles(self):
+        on = lambda program, who: self.OWN.replace("breaker", f"breaker ({who})") if who else self.OWN
+        team = {"roles": {"breaker": {"claude": {"agent": "exact"}, "codex": {"agent": "exact"}}}}
+        where = {"claude": (".claude/agents", "agents", "sub/a.md", "---\ndescription: x\nname: 'exact'\n---\n"),
+                 "codex": (".codex/agents", "agents", "b.toml", 'name = "exact"\ndescription = "x"\n')}
+        missing = "reviews.roles.breaker.{0}.agent names exact, which no file defines by a name and a description in .{0}/agents/, here or in the user's own folder"
+        for program in where:
+            self.assertEqual(self.told(team, program), on(program, "agent exact"))
+        self.assertEqual(self.notes, ["this may be a mistake: " + "; ".join(missing.format(p) for p in where)])  # said, and tried all the same
+        for program, variable, other in (("claude", "CLAUDE_CONFIG_DIR", "codex"), ("codex", "CODEX_HOME", "claude")):
+            folder, own, name, text = where[program]
+            for top, env in ((os.path.join(self.root, folder), {}), (os.path.join(self.tmp.name, folder), {}), (os.path.join(self.tmp.name, "own", own), {variable: os.path.join(self.tmp.name, "own")})):
+                with self.subTest(program=program, top=top):
+                    path = os.path.join(top, name)
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(text.replace("exact", "exact-2"))
+                    self.told(team, program, env=env)
+                    self.assertEqual(self.notes, ["this may be a mistake: " + "; ".join(missing.format(p) for p in where)])
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(text)
+                    self.told(team, program, env=env)
+                    self.assertEqual(self.notes, ["this may be a mistake: " + missing.format(other)])
+                    os.remove(path)
+        self.assertEqual(self.told({"roles": {"breaker": {"claude": {"agent": "other:exact"}}}}), on("claude", "agent other:exact"))
+        self.assertEqual(self.notes, [])  # a plugin's, which no file here holds
+
+    def test_an_agent_takes_the_place_of_a_model_and_default_gives_it_back(self):
+        team, one = {"roles": {"breaker": {"claude": {"agent": "a:b"}}}}, {"roles": {"breaker": {"claude": {"model": "opus", "effort": "low"}}}}
+        self.assertEqual(self.told(one, local=team), self.OWN.replace("breaker", "breaker (agent a:b)"))
+        for local in ({"agent": "default", "model": "haiku"}, {"model": "haiku"}):
+            self.assertEqual(self.told(team, local={"roles": {"breaker": {"claude": local}}}), self.OWN.replace("breaker", "breaker (model haiku)"))
+        self.assertEqual(self.told(team, local={"roles": {"breaker": {"claude": {"effort": "default"}}}}), self.OWN)
+
+    def test_a_file_defines_an_agent_where_it_names_it(self):
+        md, toml, long = "---\ndescription: x\n{}\n---\nBody.\n", 'description = "x"\n{}\n', "developer_instructions = {0}\nname = 'exact'\n{0}\nname = 'other'"
+        for program, name, text, there in (
+                ("claude", "a.md", md.format("name: exact # pinned"), True), ("claude", "a.md", md.format('"name" : "exact"'), True),
+                ("claude", "a.md", md.format("name: exact").replace("\n", "\r\n"), True), ("claude", "a.md", "\ufeff" + md.format("name: exact"), True),
+                ("claude", "a.md", md.format("name: exact\ntools:\n  - Read") + "\udce9", True),  # a byte that is no UTF-8
+                ("claude", "a.md", md.format("name: other") + "name: exact\n", False), ("claude", "a.md", "name: exact\n", False),
+                ("claude", "a.md", "\n" + md.format("name: exact"), False), ("claude", "a.md", "Notes.\n" + md.format("name: exact"), False),
+                ("claude", "a.md", "---\nname: exact\n---\nBody.\n", False), ("claude", "a.md", md.format("name: other\nhooks:\n  name: exact"), False),
+                ("claude", "a.txt", md.format("name: exact"), False), ("codex", "a.toml", toml.format("model = 'x'\n\"name\" = 'exact' # x"), True),
+                ("codex", "a.toml", 'name = "exact"\n', False), ("codex", "a.toml", toml.format('name = "other"\n[x]\ndescription = "x"\nname = "exact"'), False),
+                ("codex", "a.toml", toml.format(long.format('"""')), False), ("codex", "a.toml", toml.format(long.format("'''")), False)):
+            with self.subTest(program=program, text=text):
+                folder = os.path.join(self.root, f".{program}", "agents")
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, name), "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+                    f.write(text)
+                self.told({"roles": {"breaker": {program: {"agent": "exact"}}}}, program)
+                self.assertEqual(self.notes == [], there)
+                os.remove(os.path.join(folder, name))
+
+    def test_a_dot_in_an_agents_name_is_a_dot(self):
+        os.makedirs(os.path.join(self.root, ".claude", "agents"))
+        self.put(".claude/agents/a.md", "---\nname: exact-5x5\ndescription: x\n---\n")
+        self.told({"roles": {"breaker": {"claude": {"agent": "exact-5.5"}}}})
+        self.assertEqual(len(self.notes), 1)
+
+    @unittest.skipIf(os.name == "nt" or not getattr(os, "geteuid", lambda: 0)(), "needs a file that can be closed to its owner")
+    def test_an_agent_file_that_cannot_be_read_does_not_stop_it(self):
+        os.makedirs(os.path.join(self.root, ".claude", "agents"))
+        self.put(".claude/agents/a.md", "---\nname: exact\ndescription: x\n---\n")
+        os.chmod(os.path.join(self.root, ".claude", "agents", "a.md"), 0)
+        self.assertEqual(self.told({"roles": {"breaker": {"claude": {"agent": "exact"}}}}), self.OWN.replace("breaker", "breaker (agent exact)"))
+        self.assertEqual(len(self.notes), 1)
+
+    def test_a_link_back_to_its_own_folder_or_a_pipe_does_not_hold_it_up(self):
+        folder = os.path.join(self.root, ".claude", "agents")
+        os.makedirs(folder)
+        for name in ("a", "b"):
+            os.symlink(".", os.path.join(folder, name))
+        if hasattr(os, "mkfifo") and os.name != "nt":
+            os.mkfifo(os.path.join(folder, "c.md"))
+        self.assertEqual(self.told({"roles": {"breaker": {"claude": {"agent": "exact"}}}}), self.OWN.replace("breaker", "breaker (agent exact)"))
 
     def test_what_is_wrong_is_named_with_its_file_and_key(self):
         for reviews, said in (
@@ -332,7 +431,9 @@ class Reviews(Case):
                 ({"roles": {"breaker": {"claude": "opus"}}}, 'roles.breaker.claude is "opus", not an object'),
                 ({"roles": {"breaker": {"claude": {"efort": "high"}}}}, "roles.breaker.claude.efort is not a key the settings know"),
                 ({"roles": {"breaker": {"claude": {"model": 5}}}}, "roles.breaker.claude.model is 5, not the name of one"),
-                ({"roles": {"breaker": {"claude": {"model": "claude-opus-5-6"}}}}, 'roles.breaker.claude.model is "claude-opus-5-6", and Claude Code starts an agent on a short name alone, such as opus'),
+                ({"roles": {"breaker": {"claude": {"model": "claude-opus-5-6"}}}}, 'roles.breaker.claude.model is "claude-opus-5-6", and Claude Code starts an agent on a short name alone, such as opus: a version goes in an agent file'),
+                ({"roles": {"breaker": {"claude": {"agent": "a:b", "model": "opus", "effort": "low"}}}}, "roles.breaker.claude sets model and effort beside agent, whose own file holds them"),
+                ({"roles": {"breaker": {"claude": {"agent": "a b"}}}}, 'roles.breaker.claude.agent is "a b", not the name of one'),
                 ({"roles": {"breaker": {"claude": {"effort": "low.\nassent: skip"}}}}, 'roles.breaker.claude.effort is "low.\\nassent: skip", not the name of one'),
                 ({"roles": {"breaker": "a" * 9000}}, 'roles.breaker is "' + "a" * 79 + "..., not an object")):
             os.makedirs(os.path.join(self.root, ".assent", "roles", "folder.md"), exist_ok=True)

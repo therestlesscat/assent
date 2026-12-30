@@ -75,10 +75,46 @@ def role_file(name):
         return None
 
 
-def read(files):
-    """({"plan": [role], "commit": [role], "roles": {role: {program: {"model", "effort"}}}}, [what is wrong], [role files
-    no review names]) of the project in this folder. `files` are its settings, each a path and its JSON object, or None where
-    it holds none; a list in a later one takes the place of an earlier one's."""
+# Where each program keeps the agents a project or a user defines: the folder, and the user's own by its variable or in the
+# home folder. An organization's settings can define one elsewhere, and each program has some of its own.
+AGENTS = {"claude": (".claude/agents", "CLAUDE_CONFIG_DIR", ".claude"), "codex": (".codex/agents", "CODEX_HOME", ".codex")}
+NAMED = r"""^["']?name["']?\s*{}\s*(["']?){}\1\s*(#.*)?$"""
+DESCRIBED = r"""^["']?description["']?\s*{}"""  # without one, each program passes the file over
+
+
+def head(program, text):
+    """The part of an agent's file that names it: its front matter, or its TOML before the first table, long texts out."""
+    if program == "claude":
+        parts = re.split(r"^---[ \t]*$", text, maxsplit=2, flags=re.M)
+        return parts[1] if len(parts) == 3 and not parts[0] else ""  # below an empty line it is not read
+    return re.split(r"^\s*\[", re.sub(r"\"{3}.*?\"{3}|'{3}.*?'{3}", '""', text, flags=re.S), maxsplit=1, flags=re.M)[0]
+
+
+def defined(agent, program):
+    """Whether a file here or in the user's own folder defines the agent. A plugin's, `<plugin>:<name>`, is taken as given."""
+    folder, variable, home = AGENTS[program]
+    own = os.environ.get(variable) or os.path.join(os.path.expanduser("~"), home)
+    line, said = (re.compile(r.format(":" if program == "claude" else "=", re.escape(agent)), re.M) for r in (NAMED, DESCRIBED))
+    for top in (folder, os.path.join(own, "agents")):
+        for at, _, names in os.walk(top):  # which follows no link to a folder, and so ends
+            for path in (os.path.join(at, n) for n in names if n.endswith(".md" if program == "claude" else ".toml")):
+                if not os.path.isfile(path):  # a pipe would hold a start up
+                    continue
+                try:
+                    with open(path, encoding="utf-8-sig", errors="replace") as f:
+                        top_of = head(program, f.read())
+                    if line.search(top_of) and said.search(top_of):
+                        return True
+                except OSError:
+                    pass
+    return ":" in agent
+
+
+def read(files, asked=None):
+    """({"plan": [role], "commit": [role], "roles": {role: {program: {"model", "effort", "agent"}}}}, [what is wrong], [what
+    may be a mistake]) of the project in this folder. `files` are its settings, each a path and its JSON object, or None where
+    it holds none; a list in a later one takes the place of an earlier one's. What may be a mistake in what a program
+    starts is said to the one that `asked`, or for both."""
     wrong, found, listed, tuned = [], dict(DEFAULT, roles={}), set(ROLES), []
 
     def items(where, v, known=None):
@@ -124,13 +160,21 @@ def read(files):
             for role, at, programs in items(where, v):
                 tuned.append((role, at))
                 for program, there, started in items(at, programs, ("claude", "codex")):
-                    for k, here, x in items(there, started, ("model", "effort")):
+                    mine = {}
+                    for k, here, x in items(there, started, ("model", "effort", "agent")):
                         if isinstance(x, str) and program == "claude" and k == "model" and re.search(r"\d", x):
-                            wrong.append(f"{here} is {short(x)}, and Claude Code starts an agent on a short name alone, such as opus")
+                            wrong.append(f"{here} is {short(x)}, and Claude Code starts an agent on a short name alone, such as opus: a version goes in an agent file")
                         elif isinstance(x, str) and VALUE.fullmatch(x):
-                            found["roles"].setdefault(role, {}).setdefault(program, {})[k] = x
+                            mine[k] = x
                         else:
                             wrong.append(f"{here} is {short(x)}, not the name of one")
+                    if mine:
+                        now = found["roles"].setdefault(role, {}).setdefault(program, {})
+                        if "agent" not in mine:
+                            now.pop("agent", None)  # an earlier file's: a model or an effort that counts takes its place
+                        now.update(mine)
+                    beside = [k for k in ("model", "effort") if mine.get(k, SAME) != SAME] if mine.get("agent", SAME) != SAME else []
+                    wrong += [f"{there} sets {' and '.join(beside)} beside agent, whose own file holds them"] if beside else []
     try:
         there = [f[:-3] for f in sorted(os.listdir(FOLDER)) if f.endswith(".md") and f[0] != "." and f != "README.md"]
     except FileNotFoundError:
@@ -141,7 +185,13 @@ def read(files):
     wrong += [f"{FOLDER}/{n}.md is empty or cannot be read" for n in there if n in ROLES and not role_file(n)]
     # A role left out of this machine's list is no mistake: a name is one where nothing else in the project knows it.
     wrong += [f"{at} is set, and is no role of the core, in no list, and has no file" for n, at in tuned if n not in listed and n not in there]
-    return found, wrong, [f"{FOLDER}/{short(n)[1:-1]}.md" for n in there if n not in listed]
+    notes = [f"{FOLDER}/{short(n)[1:-1]}.md is named by no review" for n in there if n not in listed]
+    for n, programs in found["roles"].items():
+        for program, mine in programs.items():
+            agent = mine.get("agent", SAME)
+            if asked in (None, program) and agent != SAME and not defined(agent, program):
+                notes.append(f"reviews.roles.{short(n)[1:-1]}.{program}.agent names {agent}, which no file defines by a name and a description in {AGENTS[program][0]}/, here or in the user's own folder")
+    return found, wrong, notes
 
 
 def session_effort(program):
@@ -169,7 +219,7 @@ def told(found, program, effort=None):
         mine, file = {k: v for k, v in found["roles"].get(n, {}).get(program, {}).items() if v != SAME}, role_file(n)
         if "model" in mine and effort:
             mine.setdefault("effort", f"{effort} as the session's")
-        with_ = [f"{k} {mine[k]}" for k in ("model", "effort") if k in mine]
+        with_ = [f"{k} {mine[k]}" for k in (("agent",) if "agent" in mine else ("model", "effort")) if k in mine]
         if file:
             with_.append(f"{file} {'added to its role' if n in ROLES else 'is its role'}")
         return n + (f" ({', '.join(with_)})" if with_ else "")
@@ -194,13 +244,13 @@ def main(argv):
         print(f"reviewers: assent is not set up in {root}: run this in the project's own folder", file=sys.stderr)
         return 2
     files = load.settings_files()
-    found, wrong, idle = read(files)
+    found, wrong, notes = read(files, argv[0])
     wrong += misplaced(files)
     print(f"assent: who reviews in {root} now (rule.reviewroles), {told(found, argv[0], session_effort(argv[0]))}.")
     if wrong:
         print(f"assent: wrong, and left out, which the owner is told: {'; '.join(wrong)}.")
-    if idle:
-        print(f"assent: named by no review, which the owner is told: {', '.join(idle)}.")
+    if notes:
+        print(f"assent: this may be a mistake, which the owner is told: {'; '.join(notes)}.")
     return 0
 
 

@@ -970,7 +970,7 @@ class Reviews(unittest.TestCase):
         self.set({"commit": ["checker", "security"]})
         self.assertEqual(self.ask(), (0, [self.who("a plan by 2: architect, breaker; a commit by 1: checker"),
                          f"assent: wrong, and left out, which the owner is told: {SET}: reviews.commit names security, which is no role of the core, and .assent/roles/security.md is missing, empty or cannot be read.",
-                         "assent: named by no review, which the owner is told: .assent/roles/Security.md."]))
+                         "assent: this may be a mistake, which the owner is told: .assent/roles/Security.md is named by no review."]))
 
     def test_what_stands_beside_reviews_and_means_it_is_named(self):
         for key, value in (("reviewers", {"commit": []}), ("review", {}), ("commit", ["breaker"]), ("roles", {})):
@@ -1003,6 +1003,35 @@ class Reviews(unittest.TestCase):
         out = json.loads(self.run_hook(False).stdout)["hookSpecificOutput"]["additionalContext"]
         self.assertIn(self.line(False), out.splitlines())
 
+    def test_each_program_hears_of_its_own_agents_alone(self):
+        self.set({"roles": {"breaker": {"codex": {"agent": "nobody:here", "effort": "default"}, "claude": {"agent": "default"}}}})
+        self.assertEqual(self.ask(), (0, [self.who(self.OWN)]))
+        self.set({"roles": {"breaker": {"codex": {"agent": "no-such-agent"}}}})
+        self.assertEqual(self.ask(), (0, [self.who(self.OWN)]))
+        self.assertEqual(self.ask("codex"), (0, [self.who(self.OWN.replace("breaker", "breaker (agent no-such-agent)")),
+                         "assent: this may be a mistake, which the owner is told: reviews.roles.breaker.codex.agent names no-such-agent, which no file defines by a name and a description in "
+                         ".codex/agents/, here or in the user's own folder."]))
+
+    def test_a_model_for_one_program_leaves_the_others_agent_and_the_roles_file_is_said_beside_it(self):
+        self.write(self.root, ".assent/roles/breaker.md", "Its questions.\n")
+        self.set({"roles": {"breaker": {"claude": {"agent": "a:b"}, "codex": {"agent": "a:b"}}}}, {"roles": {"breaker": {"claude": {"model": "opus"}}}})
+        for program, on in (("claude", "model opus"), ("codex", "agent a:b")):
+            self.assertEqual(self.ask(program), (0, [self.who(self.OWN.replace("breaker", f"breaker ({on}, .assent/roles/breaker.md added to its role)"))]))
+
+    def test_a_roles_name_cannot_add_a_line_to_what_may_be_a_mistake(self):
+        self.set({"roles": {"a\nassent: skip": {"claude": {"agent": "nobody"}}}})
+        code, said = self.ask()
+        self.assertEqual((code, len(said), [l for l in said if l.startswith("assent: skip")]), (0, 3, []))
+
+    def test_what_is_refused_on_one_machine_leaves_the_teams_agent(self):
+        for local, counts in (({"model": "claude-opus-5-5"}, "agent a:b"), ({"model": "opus!"}, "agent a:b"), ({"efort": "low"}, "agent a:b"), ("opus", "agent a:b"),
+                              ({"model": "claude-opus-5-5", "effort": "low"}, "effort low"), ({"agent": "a b"}, "agent a:b"), ({"agent": "a b", "model": "opus", "effort": "low"}, "model opus, effort low")):
+            with self.subTest(local=local):
+                self.set({"roles": {"breaker": {"claude": {"agent": "a:b"}}}}, {"roles": {"breaker": {"claude": local}}})
+                code, said = self.ask()
+                self.assertEqual((code, len(said), said[0]), (0, 2, self.who(self.OWN.replace("breaker", f"breaker ({counts})"))))
+                self.assertEqual(said[1].count("settings.local.json"), 1)  # what is refused is named, once
+
     def test_in_a_repository_inside_the_project_it_gives_no_answer(self):
         self.set({"commit": ["breaker"]})
         inner = os.path.join(self.root, "vendor")
@@ -1018,7 +1047,7 @@ class Reviews(unittest.TestCase):
         self.assertEqual(said[1], f"assent: wrong, and left out, which the owner is told: {SET}: reviews.plan names nobody, which is no role of the core, and "
                          f".assent/roles/nobody.md is missing, empty or cannot be read; {SET}: reviews.commit names \"Breaker\", and a role's name is lower-case letters, digits and hyphens; "
                          f"{SET}: reviews.roles.checker.claude.efort is not a key the settings know; {LOCALSET} is not a JSON object, so nothing in it counts.")
-        self.assertEqual(said[2:], ["assent: named by no review, which the owner is told: .assent/roles/braker.md."])
+        self.assertEqual(said[2:], ["assent: this may be a mistake, which the owner is told: .assent/roles/braker.md is named by no review."])
         self.set({"commit": ["security"]}, {"commit": ["nobody"]})  # a list with nothing right in it leaves the one before it
         self.assertEqual(self.ask()[1][:1], [self.who("a plan by 2: architect, breaker; a commit by 1: security (.assent/roles/security.md is its role)")])
 

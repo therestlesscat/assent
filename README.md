@@ -90,7 +90,7 @@ Two agents review each plan, the architect and the breaker, and two each commit,
 To change it, copy it into `.assent/settings.json`, inside its outer braces beside what setup wrote, and keep the parts you need. What you leave out stays as it is here. The file has one `reviews`: put what you add from the examples below into it, not beside it.
 
 - **How many agents:** one for each name in a list. Each one costs tokens at every review. Only the breaker breaks the code on purpose to see whether the tests notice: without it, no reviewer does. An empty list, `[]`, switches that review off, and the agent tells you each time that none ran.
-- **Model and effort:** for each role, in Claude Code and in Codex. `default` is the session's own, or the one in `CLAUDE_CODE_SUBAGENT_MODEL` where you have set that in Claude Code. Claude Code takes a short model name, such as `opus`, and not a version; Codex takes the model's full name.
+- **Model and effort:** for each role, in Claude Code and in Codex. `default` is the session's own, or the one in `CLAUDE_CODE_SUBAGENT_MODEL` where you have set that in Claude Code. Claude Code takes a short model name, such as `opus`, and not a version, which goes in [an agent file](#an-exact-model-version-in-claude-code); Codex takes the model's full name.
 - **Their instructions:** a file in `.assent/roles/`, in your own words. A file named after a built-in role, such as `breaker.md`, adds to it. Any other name is a role of your own.
 - **On this machine only:** the same settings in `.assent/settings.local.json`. A list there takes the place of the committed one, and picks from the same role files.
 
@@ -121,6 +121,39 @@ Your question: how could someone misuse this change?
 ```
 
 The agent asks the plugin for these right before each review, so a change counts at once, also in a session that is already running. A misspelled role or a missing file is named and left out, and the rest holds.
+
+#### An exact model version in Claude Code
+
+Claude Code starts an agent only on a short model name. An exact version goes in an agent file of your own, which a role then names. Copy the built-in file of that role, such as [`breaker.md`](plugin/agents/breaker.md), to `.claude/agents/exact-breaker.md`. Change its name and add a `model` line, so that it starts like this, and keep the rest as it is:
+
+```markdown
+---
+name: exact-breaker
+description: 'Reviews a plan or a prepared commit of the assent loop by trying to make it fail. Started by the loop alone, with a brief.'
+model: inherit  # the session's own; or an exact version, such as claude-opus-5-5
+omitClaudeMd: true
+tools: Bash, PowerShell, Read, Grep, Glob, Edit, Write
+---
+```
+
+Then name it for that role:
+
+```json
+"reviews": {
+  "roles": {
+    "breaker": { "claude": { "agent": "exact-breaker" } }
+  }
+}
+```
+
+- **Model:** `inherit` is the session's own. Put your version in its place. With no `model` line it is what the settings call `default`: the session's too, or the one in `CLAUDE_CODE_SUBAGENT_MODEL` where you have set that.
+- **Effort:** with no `effort` line it is the session's. An agent on another model does not get that, so add a line with your version, such as `effort: high`.
+- **In the settings,** a model or an effort is not set beside `agent`, as the file holds them. Set in `.assent/settings.local.json`, they take its place on that machine.
+- **One file for each role,** as each holds its own role's rules. An agent of yours that is no such copy, such as a general code reviewer, would have none of them. For a role you wrote yourself, copy [`reviewer.md`](plugin/agents/reviewer.md).
+- **After an update of assent** your copy keeps the old rules. Where the built-in file has changed, copy it again.
+- **A new file** counts from your next message, and from the next run in Codex and with `claude -p`. Until then, and where the file is missing, the built-in reviewer runs and you are told. A changed file counts from then too, and runs as it was before that.
+- **One version for everything:** to pin what `opus` means for the whole project, reviewers or not, set `ANTHROPIC_DEFAULT_OPUS_MODEL` under `env` in `.claude/settings.json`, and no agent file is needed.
+- **In Codex** `agent` names one from `.codex/agents/`: a TOML file with a `name`, a `description` and, as its `developer_instructions`, the built-in file's text below its second `---`. You need it only for more than a model and an effort, as `model` takes a version there.
 
 <details>
 <summary><strong>Files setup creates or updates</strong></summary>

@@ -2,6 +2,14 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.30.1.184
+
+A reviewer can run on an agent the project has defined itself, and with it on an exact version of a model in Claude Code.
+
+- Changed [setting.reviewers](WORKFLOW.md#setting.reviewers): a role can name an `agent`, a copy of the plugin's own for that role, in place of a model and an effort. From assent#18.
+- Changed [rule.reviewroles](WORKFLOW.md#rule.reviewroles): the agent named for a role is started in its place, and is sent to no rule here, as its file holds its rules; what the command names as a mistake there may be is told to the owner too. From assent#18.
+- Changed [rule.offlinecopy](WORKFLOW.md#rule.offlinecopy): what a clone lacks is linked into it only where the run writes nothing into that. From assent#18.
+
 ## 0.30.0.183
 
 Who reviews is the project's to set: how many agents, in which roles, with what instructions, model and effort.
