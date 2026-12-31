@@ -85,7 +85,10 @@ def copy(path, source, what, changed=""):
     with open(os.path.join(PLUGIN, source, name), "rb") as f:
         words = f.read()
     if os.path.lexists(path):
-        return True, f"{path} is there already: left as it is" + ("" if same(load.read_bytes(path), words) else changed)
+        mine = load.read_bytes(path)
+        if mine is None:  # a folder, a link that leads nowhere, a file it may not read: no one's words, and nothing to add
+            return True, f"{path} is there, but no file that can be read: left as it is, and the rules alone say what it would"
+        return True, f"{path} is there already: left as it is" + ("" if same(mine, words) else changed)
     if os.path.islink(folder):
         return False, f"{folder} is a link, whose change git would not show: {name} was not added"
     os.makedirs(folder, exist_ok=True)

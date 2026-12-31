@@ -2,6 +2,13 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.32.1.190
+
+Two lessons of the formats for plans and proposals.
+
+- Changed [rule.questions](WORKFLOW.md#rule.questions): an option that brings in things the owner will read or change as their own names each of them, and each that an answer brings in beyond it is asked by name before it is built; its case is added to step 2, Write the plan. From assent#19.
+- Changed [rule.secondcomment](WORKFLOW.md#rule.secondcomment): a change to the plan that leaves out a part that was to fix something the issue asks for says what it was to fix and which issue holds that now, or offers one; its case is added to step 5, Post, then build. From assent#19.
+
 ## 0.32.0.189
 
 A project holds the format of its plans and of its proposals for the core, to read and to change.

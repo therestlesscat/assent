@@ -381,7 +381,8 @@ def next_step(pending, behind, codex):
     step = f"type {'$' if codex else '/'}assent:update-core and send it.\n  The agent then {', and '.join(does)}."
     if level:  # as where an agent raised the version line without the command (#19)
         return (f"this project lacks {len(lacking)} of the files in {FORMATS}/ that say how the agent lays out a plan and a proposal for the core. "
-                f"To have no format for one, leave its file empty.\n  To add what is missing, {step}")
+                f"To have no format for one, leave its file empty.\n  The update command {', and '.join(does)}.\n"
+                f"  To add what is missing, type {'$' if codex else '/'}assent:update-core and send it.")  # the step to take, last (localrule.62)
     what = (f"the core was updated from {pending[0]} to {pending[1]}." if pending and pending[0] else
             f"the core is {behind[1]}, and this project's local rules were last checked against {behind[0]}.")
     return (f"{what}\n  To finish the update, {step}\n  What changed: {CHANGES if os.path.isfile(COPY) else OWN_CHANGES}")

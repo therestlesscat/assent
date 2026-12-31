@@ -107,6 +107,18 @@ class Add(unittest.TestCase):
 
         self.assertIn(".assent/formats/plan.md is there already: left as it is. It differs from the built-in format of this version", said)
 
+    @unittest.skipIf(os.name == "nt", "needs links")
+    def test_a_format_that_cannot_be_read_is_left_and_not_called_the_owners(self):
+        # A folder, or a link that leads nowhere: the rules alone lay that document out, so the owner is not told of words of theirs.
+        self.put(S, b"{}")
+        os.makedirs(os.path.join(self.root, ".assent", "formats", "plan.md"))
+        os.symlink("nowhere", os.path.join(self.root, ".assent", "formats", "proposal.md"))
+        code, said = self.add()
+        self.assertEqual(code, 0, said)
+        for name in ("plan.md", "proposal.md"):
+            self.assertIn(f".assent/formats/{name} is there, but no file that can be read: left as it is, and the rules alone say what it would", said)
+        self.assertTrue(os.path.isdir(os.path.join(self.root, ".assent", "formats", "plan.md")))
+
     def test_a_file_with_windows_line_ends_alone_is_not_said_to_differ(self):
         # What git gives a Windows checkout: the owner would hear of edits that nobody made.
         self.put(S, b"{}")

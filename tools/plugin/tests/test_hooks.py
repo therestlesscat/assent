@@ -624,13 +624,16 @@ class Replace(unittest.TestCase):
                     shown = "\n".join(self.shown(codex))
                     self.assertEqual(f"this project lacks {lines} of the files in .assent/formats/" in shown, bool(lines), shown)
                     # All that the command will add is named: the owner's typing it is their yes to that.
-                    self.assertEqual(f"  To add what is missing, type {typed}assent:update-core and send it.\n  The agent then adds the default reviewers to .assent/settings.json, and "
-                                     "adds the reviewers' instructions to .assent/roles/, and adds the formats of a plan and a proposal to .assent/formats/, and prepares the commit." in shown, bool(lines), shown)
+                    self.assertEqual("  The update command adds the default reviewers to .assent/settings.json, and adds the reviewers' instructions to .assent/roles/, and adds "
+                                     f"the formats of a plan and a proposal to .assent/formats/, and prepares the commit.\n  To add what is missing, type {typed}assent:update-core and send it."
+                                     in shown, bool(lines), shown)
+                    if lines:  # the step to take ends the line (localrule.62)
+                        self.assertTrue(shown.endswith(f"type {typed}assent:update-core and send it."), shown)
                 if lines:
                     self.write(self.root, ".assent/core/LOOP.md", "changed\n")
                     self.assertIn("has changes that are not committed yet", "\n".join(self.shown()))
         # Where the command would add nothing, the owner is not sent to it at each start.
-        for link in () if self.windows else ("settings.json", "formats"):  # Windows' Python does not see this system's links
+        for link in () if self.windows else ("settings.json", "formats", ".assent"):  # Windows' Python does not see this system's links
             with self.subTest(link=link):
                 shutil.rmtree(os.path.join(self.root, ".assent"), ignore_errors=True)
                 self.versions("0.2.0", "0.2.0")
@@ -641,6 +644,9 @@ class Replace(unittest.TestCase):
                 if link == "settings.json":
                     shutil.move(os.path.join(self.root, ".assent", link), os.path.join(away, link))
                     os.symlink(os.path.join(away, link), os.path.join(self.root, ".assent", link))
+                elif link == ".assent":
+                    shutil.move(os.path.join(self.root, ".assent"), os.path.join(away, ".assent"))
+                    os.symlink(os.path.join(away, ".assent"), os.path.join(self.root, ".assent"))
                 else:
                     os.symlink(away, os.path.join(self.root, ".assent", link))
                 self.in_git("add", "--", ".assent")
