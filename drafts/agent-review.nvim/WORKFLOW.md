@@ -14,6 +14,7 @@ A draft of agent-review.nvim's local workflow on assent's core: what the core to
 - Repository ([setting.repository](../../plugin/core/WORKFLOW.md#setting.repository)): the GitHub repository the project is published in; the account that owns it posts.
 - Commands ([setting.commands](../../plugin/core/WORKFLOW.md#setting.commands)): gh as `gh.exe`, the Windows program, given `--repo` with the owner and name.
 - Reviewers ([setting.reviewers](../../plugin/core/WORKFLOW.md#setting.reviewers)): the core's own.
+- Formats ([setting.formats](../../plugin/core/WORKFLOW.md#setting.formats)): the core's own.
 - Work folder ([setting.workfolder](../../plugin/core/WORKFLOW.md#setting.workfolder)): `work/` - trees and break scripts in `work/trees/`, agents' reports in `work/agent-reports/`.
 - Branches ([setting.branches](../../plugin/core/WORKFLOW.md#setting.branches)): the local branch `dev` goes to the remote branch `rc` (`git push origin dev:rc`); `dev` is never pushed as itself, and nothing is pushed to `main`; the commits to go are listed with `git log origin/rc..dev`.
 

@@ -14,6 +14,7 @@ A draft of sd-webui-forge-model-manager's local workflow on assent's core: what 
 - Repository ([setting.repository](../../plugin/core/WORKFLOW.md#setting.repository)): the GitHub repository the project is published in; the account that owns it posts.
 - Commands ([setting.commands](../../plugin/core/WORKFLOW.md#setting.commands)): gh as `gh.exe`, the Windows program, given `--repo` with the owner and name.
 - Reviewers ([setting.reviewers](../../plugin/core/WORKFLOW.md#setting.reviewers)): the core's own.
+- Formats ([setting.formats](../../plugin/core/WORKFLOW.md#setting.formats)): the core's own.
 - Work folder ([setting.workfolder](../../plugin/core/WORKFLOW.md#setting.workfolder)): `tests/work/`, agents' reports included.
 - Branches ([setting.branches](../../plugin/core/WORKFLOW.md#setting.branches)): `dev` and `main`, as `AGENTS.md`'s "Branches" says; an outside pull request's base is changed to `rc`; when the owner asks for a push to both, both branches are pushed, with every tag, and a release goes to both; the commits to go are listed with `git log origin/dev..dev`.
 

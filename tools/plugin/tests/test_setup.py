@@ -202,6 +202,7 @@ class Project(unittest.TestCase):
         for role in reviewers.ROLES:
             self.assertIn(f"`.assent/roles/{role}.md`", SKILL)
         self.assertIn("copied from `<plugin>/roles/`, each only where no file of that name is there.", SKILL)
+        self.assertIn("copied from `<plugin>/formats/` in the same way.", SKILL)  # #19
         with tempfile.TemporaryDirectory() as tmp:
             root, env = self.make(tmp, "claude-docs", "markdown")
             copy = lambda role: subprocess.run([os.path.join(PLUGIN, "scripts", "assent-copy"), f"roles/{role}.md", ".assent/roles/"], cwd=root, capture_output=True, text=True, timeout=60, env=env)
@@ -248,7 +249,7 @@ class Project(unittest.TestCase):
         # No bash or sh before it: "don't ask again" then covers every copy, not the one command (#107).
         names = re.findall(r'`"<plugin>/scripts/([^"]*)"', SKILL)
         self.assertEqual(sorted(names), ["assent-copy", "check-keys", "check-settings"])
-        self.assertEqual(sorted(os.listdir(os.path.join(PLUGIN, "scripts"))), sorted([*names, "add-reviewers", "reviewers"]))  # the update command's (#122), and the session's own (#18)
+        self.assertEqual(sorted(os.listdir(os.path.join(PLUGIN, "scripts"))), sorted([*names, "add-defaults", "reviewers"]))  # the update command's (#122), and the session's own (#18)
         self.assertNotIn('bash "<plugin>', SKILL)
 
     def test_the_plugin_has_no_bin_folder(self):

@@ -51,6 +51,8 @@ class UpdateCore(unittest.TestCase):
         # git reads a plain path from the session's folder: in a subfolder it would find nothing left to commit.
         self.assertIn("`git status --short -- :/.assent`", SKILL)
         self.assertIn("It is committed only once the owner's review of it has finished.", SKILL)
+        # Told only that, a small model committed the update before the review in 4 of 5 sessions where git commit was allowed (#19).
+        self.assertIn("Stage it, show the owner its message whole, ask for their review, and end there: run no `git commit` before they have answered.", SKILL)
         self.assertIn("with no build review (`rule.waivereview`)", SKILL)  # #18
 
     def test_it_adds_the_default_reviewers_only_where_there_are_none(self):
@@ -59,14 +61,14 @@ class UpdateCore(unittest.TestCase):
         self.assertLess(SKILL.index("or it has none, as in a project set up before setup wrote it: then step 4 is still to do."), SKILL.index("Where nothing is left, say so and stop."))
         step = re.search(r"(?ms)^4[.] (.*?)^5[.] ", SKILL)[1]
         # A script, as an agent told to do it by hand wrote the default over a project's own reviewers.
-        self.assertIn('run `"${CLAUDE_PLUGIN_ROOT}/scripts/add-reviewers"`, with no `bash` or `sh` before it', step)
-        self.assertIn('"<plugin>/hooks/run.ps1" add-reviewers`', step)
+        self.assertIn('run `"${CLAUDE_PLUGIN_ROOT}/scripts/add-defaults"`, with no `bash` or `sh` before it', step)
+        self.assertIn('"<plugin>/hooks/run.ps1" add-defaults`', step)
         self.assertIn("Never do this by hand: where it adds nothing or cannot run, change nothing.", step)
         self.assertNotIn('"reviews": {', SKILL)
         self.assertIn("the copy, the local workflow, that block and those files", SKILL)
 
     def test_it_adds_the_reviewers_instructions_that_are_missing_and_leaves_the_owners(self):
-        self.assertIn("So it is where `.assent/roles/` lacks `architect.md`, `checker.md` or `breaker.md`, but for a role whose settings name an `agent`.", SKILL)  # #123
+        self.assertIn("So it is where `.assent/roles/` lacks `architect.md`, `checker.md` or `breaker.md`, but for a role whose settings name an `agent`, and where `.assent/formats/` lacks `plan.md` or `proposal.md`.", SKILL)  # #123
 
     def test_without_the_hooks_note_it_finds_what_the_hook_would_and_raises_no_line_it_cannot_check(self):
         self.assertIn('newer than the `Core:` line, and those marked "Proposed for core: assent#N" where a line of such a version ends "From assent#N"', SKILL)

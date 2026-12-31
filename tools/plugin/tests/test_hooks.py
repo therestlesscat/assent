@@ -588,6 +588,65 @@ class Replace(unittest.TestCase):
             self.assertIn("The agent then raises the version in", does)
             self.assertEqual("adds the reviewers' instructions to .assent/roles/, and prepares the commit." in does, there, does)
 
+    def test_the_documents_formats_are_named_where_the_update_will_add_them(self):  # #19
+        names = ["issue.md", "plan.md"]
+        for name in names:
+            self.write(self.plugin, f"formats/{name}", "Its parts.\n")
+        adds = "adds the formats of a plan and a proposal to .assent/formats/"
+        for body, has, there in (("{}", [], True), ("{}", names[1:], True), ("{}", names, False), (None, [], False), ("{,}", [], False)):
+            for codex in (False, True):
+                with self.subTest(body=body, has=len(has), codex=codex):
+                    shutil.rmtree(os.path.join(self.root, ".assent"), ignore_errors=True)
+                    self.versions("0.2.0", "0.1.0")
+                    if body is not None:
+                        self.write(self.root, ".assent/settings.json", body)
+                    for name in has:
+                        self.write(self.root, f".assent/formats/{name}", "")  # an empty one is there: the owner wants no format
+                    self.in_git("config", "core.fileMode", "false")
+                    self.in_git("add", "--", ".assent")
+                    self.in_git("commit", "-q", "--allow-empty", "-m", "x")
+                    does = next(l for l in self.shown(codex) if l.startswith("  The agent then "))
+                    self.assertEqual(does.count(adds), int(there), does)
+                    self.assertTrue(does.endswith("prepares the commit."), does)
+        # With nothing else left, as where the agent raised the version line itself: the files would never come.
+        shutil.copy(os.path.join(LIB, "reviewers.py"), os.path.join(self.plugin, "lib"))
+        for has, lines in (([], 2), (names[1:], 1), (names, 0)):
+            with self.subTest(level=len(has)):
+                shutil.rmtree(os.path.join(self.root, ".assent"), ignore_errors=True)
+                self.versions("0.2.0", "0.2.0")
+                self.write(self.root, ".assent/settings.json", "{}")
+                for name in has:
+                    os.makedirs(os.path.join(self.root, ".assent", "formats"), exist_ok=True)
+                    os.symlink("nowhere", os.path.join(self.root, ".assent", "formats", name))  # there, though it leads nowhere
+                self.in_git("add", "--", ".assent")
+                self.in_git("commit", "-q", "--allow-empty", "-m", "x")
+                for codex, typed in ((False, "/"), (True, "$")):
+                    shown = "\n".join(self.shown(codex))
+                    self.assertEqual(f"this project lacks {lines} of the files in .assent/formats/" in shown, bool(lines), shown)
+                    # All that the command will add is named: the owner's typing it is their yes to that.
+                    self.assertEqual(f"  To add what is missing, type {typed}assent:update-core and send it.\n  The agent then adds the default reviewers to .assent/settings.json, and "
+                                     "adds the reviewers' instructions to .assent/roles/, and adds the formats of a plan and a proposal to .assent/formats/, and prepares the commit." in shown, bool(lines), shown)
+                if lines:
+                    self.write(self.root, ".assent/core/LOOP.md", "changed\n")
+                    self.assertIn("has changes that are not committed yet", "\n".join(self.shown()))
+        # Where the command would add nothing, the owner is not sent to it at each start.
+        for link in () if self.windows else ("settings.json", "formats"):  # Windows' Python does not see this system's links
+            with self.subTest(link=link):
+                shutil.rmtree(os.path.join(self.root, ".assent"), ignore_errors=True)
+                self.versions("0.2.0", "0.2.0")
+                self.write(self.root, ".assent/settings.json", "{}")
+                away = os.path.join(self.root, "away")
+                shutil.rmtree(away, ignore_errors=True)
+                os.makedirs(away)
+                if link == "settings.json":
+                    shutil.move(os.path.join(self.root, ".assent", link), os.path.join(away, link))
+                    os.symlink(os.path.join(away, link), os.path.join(self.root, ".assent", link))
+                else:
+                    os.symlink(away, os.path.join(self.root, ".assent", link))
+                self.in_git("add", "--", ".assent")
+                self.in_git("commit", "-q", "--allow-empty", "-m", "x")
+                self.assertNotIn(".assent/formats/", "\n".join(self.shown()))
+
     def test_an_update_is_shown_at_each_start_until_it_is_committed(self):
         for codex in (False, True):
             with self.subTest(codex=codex):

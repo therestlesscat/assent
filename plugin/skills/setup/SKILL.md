@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up assent's loop in this project - the copy of the core, the chosen adapters, the local workflow, the reviewers' instructions, the settings and the loading lines. Only when the user asks for it.
+description: Set up assent's loop in this project - the copy of the core, the chosen adapters, the local workflow, the reviewers' instructions, the formats of a plan and a proposal, the settings and the loading lines. Only when the user asks for it.
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ The owner started this; never start it yourself. It writes files into the projec
 
 ## 1. The plugin and the project
 
-- The plugin's folder holds `core/`, `adapters/`, `roles/`, `templates/`, `scripts/` and `LICENSE`. In Claude Code it is `${CLAUDE_PLUGIN_ROOT}`, which Claude Code fills in as a path. Where that is still a name in braces, not a path, as in Codex, the plugin's folder is two folders above the folder that holds this file; where that folder is not known, it is the one folder matching `${CODEX_HOME:-$HOME/.codex}/plugins/cache/assent/assent/*/`, written in PowerShell on Windows. Your shell sets no variable for it: write the path out. Below, `<plugin>` is that folder. In Claude Code, read the plugin's files with the Read tool, not the shell.
+- The plugin's folder holds `core/`, `adapters/`, `roles/`, `formats/`, `templates/`, `scripts/` and `LICENSE`. In Claude Code it is `${CLAUDE_PLUGIN_ROOT}`, which Claude Code fills in as a path. Where that is still a name in braces, not a path, as in Codex, the plugin's folder is two folders above the folder that holds this file; where that folder is not known, it is the one folder matching `${CODEX_HOME:-$HOME/.codex}/plugins/cache/assent/assent/*/`, written in PowerShell on Windows. Your shell sets no variable for it: write the path out. Below, `<plugin>` is that folder. In Claude Code, read the plugin's files with the Read tool, not the shell.
 - The project is the top folder git finds where the session runs (`git rev-parse --show-toplevel`). With no git project there, say so and stop.
 - The core's version is on the first line of `<plugin>/core/WORKFLOW.md`, `<!-- assent core <version> -->`; the plugin's is `version` in `<plugin>/.claude-plugin/plugin.json`. Open with both: `assent setup for this project (core <version>, plugin <version>)`.
 - A project whose `plugin/core/WORKFLOW.md` opens with `<!-- assent core ` keeps the core itself, as assent's own repository does: its sessions load the `LOOP.md` beside that file. There, make no copy and no adapters, leave `CLAUDE.md` and `AGENTS.md` as they are, say why, and offer the rest of step 4.
@@ -56,7 +56,7 @@ A copy is made by a command, never retyped. In Claude Code it is `"<plugin>/scri
 
 1. `.assent/core/WORKFLOW.md`, `.assent/core/LOOP.md`, `.assent/core/WORKFLOW-BACKGROUND.md` and `.assent/core/CHANGES.md`: copied from `<plugin>/core/`; and `.assent/core/LICENSE`, the license the files in that folder are under, copied from `<plugin>/LICENSE`.
 2. `.assent/core/adapters/`: copied from `<plugin>/adapters/`: `testrun-command.md`, and `plandoc-<name>.md` for each agent's plan doc, `<name>` being `claude-docs`, `chatgpt-pages` or `markdown`.
-3. `.assent/WORKFLOW.md`, the project's local workflow: copied from `<plugin>/templates/WORKFLOW.md`. And `.assent/roles/architect.md`, `.assent/roles/checker.md` and `.assent/roles/breaker.md`, what each reviewer is told to do, which the owner can change: copied from `<plugin>/roles/`, each only where no file of that name is there.
+3. `.assent/WORKFLOW.md`, the project's local workflow: copied from `<plugin>/templates/WORKFLOW.md`. And `.assent/roles/architect.md`, `.assent/roles/checker.md` and `.assent/roles/breaker.md`, what each reviewer is told to do, which the owner can change: copied from `<plugin>/roles/`, each only where no file of that name is there. And `.assent/formats/plan.md` and `.assent/formats/proposal.md`, how a plan and a proposal for the core are laid out, which the owner can change: copied from `<plugin>/formats/` in the same way.
 4. `.assent/settings.json`, from the answers:
 
    ```json
@@ -86,7 +86,7 @@ A copy is made by a command, never retyped. In Claude Code it is `"<plugin>/scri
    }
    ```
 
-   `reviews` is who reviews a plan and a commit, on which model and at which effort: the default, written out so that the owner finds it where it is changed (`setting.reviewers`). It is none of section 3's questions; a file that is there without it is offered it, as any key it lacks, and `<plugin>/scripts/add-reviewers`, started as step 5's checks are, adds it, with each reviewer's file that is missing, and changes nothing that is there.
+   `reviews` is who reviews a plan and a commit, on which model and at which effort: the default, written out so that the owner finds it where it is changed (`setting.reviewers`). It is none of section 3's questions; a file that is there without it is offered it, as any key it lacks, and `<plugin>/scripts/add-defaults`, started as step 5's checks are, adds it, with each reviewer's file and each format that is missing, and changes nothing that is there.
 
 5. `.gitignore`: the line `.assent/settings.local.json`, added at its end on a line of its own, the file made if missing. That file holds this machine's own values.
 6. `CLAUDE.md`: these lines added at its end, starting on a line of their own, the file made if missing, `<name>` being Claude Code's plan doc. Claude Code loads each whole at a session's start, and skips a file that does not exist.

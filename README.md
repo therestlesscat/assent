@@ -164,6 +164,7 @@ Then name it for that role:
 | `.assent/WORKFLOW.md` | Project rules and values for core settings. Most of these values still need to be written. |
 | `.assent/settings.json` | Tool-readable settings for the adapters, test command, timeout and reviewers. |
 | `.assent/roles/` | What each built-in reviewer is told to do, yours to edit. |
+| `.assent/formats/` | How a plan and a proposal for the core are laid out, yours to edit. |
 | `.assent/settings.local.json` | Machine-specific spellings of Git and GitHub CLI commands, if any. |
 | `.gitignore` | Keeps `.assent/settings.local.json` out of Git. |
 | `CLAUDE.md` | Imports the loop, adapters, local workflow and settings in full for Claude Code. |
@@ -172,6 +173,28 @@ Then name it for that role:
 Assent recognizes its own repository by the opening version line (`<!-- assent core ...`) in `plugin/core/WORKFLOW.md`. Setup skips the copy there and the hook supplies the adjacent `LOOP.md`.
 
 </details>
+
+### Choose how plans are laid out
+
+How the agent lays out a plan, and an issue that proposes a change to assent's own rules, is a file in `.assent/formats/`: its parts and their order. Setup writes the built-in ones there:
+
+| File | What it lays out |
+| --- | --- |
+| `plan.md` | A plan: in its doc, in the chat, and as it is posted on its issue |
+| `proposal.md` | An issue in assent's own repository that proposes a change to its rules |
+
+Edit a file, and the agent follows yours: it reads the file each time it writes such a document. For example, to have each plan say what happens to stored data, add this to `plan.md`, above `## What it costs`:
+
+```markdown
+## Migration
+What happens to data that is already stored.
+```
+
+What you see in a file is what you get: a heading you take out is left out. A part that does not apply keeps its heading and says why, so that you can tell it from one that was forgotten. Whatever a file leaves out, the agent still asks you each open question.
+
+The files are the project's: a later version of assent does not change them, edited or not. A rule of your own in `.assent/WORKFLOW.md` goes before them. A project set up before they were there gets them from `/assent:update-core` (`$assent:update-core` in Codex), which adds each one that is missing, changes none that is there, and says which differ from the built-in ones. To have no format for one, empty its file: a deleted one is offered again at each start.
+
+Other documents, such as an issue, a comment or a commit message, are written as assent's rules say.
 
 ## What the agent reads
 
@@ -186,7 +209,7 @@ Each project keeps a copy of the shared rules alongside its own workflow. The ag
 | [WORKFLOW-BACKGROUND.md](plugin/core/WORKFLOW-BACKGROUND.md) | The cases that led to those rules. |
 | [CHANGES.md](plugin/core/CHANGES.md) | What changed between versions. |
 
-**Context and cost.** The startup guide is about 8 KB. Each step reads 2–23 KB of the roughly 85 KB workflow. Reviewers also read the plan or change and surrounding code. Token use depends on the model and material. A review runs two agents, or one for a commit of documentation alone, unless [your settings](#choose-your-reviewers) name others. Before running any others at once, the agent explains the cost and asks for approval.
+**Context and cost.** The startup guide is about 8 KB. Each step reads 2–23 KB of the roughly 92 KB workflow. Reviewers also read the plan or change and surrounding code. Token use depends on the model and material. A review runs two agents, or one for a commit of documentation alone, unless [your settings](#choose-your-reviewers) name others. Before running any others at once, the agent explains the cost and asks for approval.
 
 ### Session startup
 

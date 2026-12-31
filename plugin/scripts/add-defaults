@@ -1,0 +1,4 @@
+#!/bin/sh
+# add-defaults: the default reviewers and the documents' formats, where a project lacks them (#122, #123, #19). It runs plugin/lib/add-defaults.py with the Python the launcher finds (#17).
+case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
+exec sh "$here/../hooks/run.sh" add-defaults "$@"

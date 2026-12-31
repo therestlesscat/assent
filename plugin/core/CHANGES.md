@@ -2,6 +2,17 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.32.0.189
+
+A project holds the format of its plans and of its proposals for the core, to read and to change.
+
+- Added [setting.formats](WORKFLOW.md#setting.formats): how a plan and a proposal for the core are laid out is a file of the project's own in `.assent/formats/`, which goes before the rules on their parts; setup writes the files, and the update command adds those that are missing. From assent#19.
+- Changed [rule.proposecore](WORKFLOW.md#rule.proposecore): a proposal is laid out as its file says. From assent#19.
+- Changed [rule.headings](WORKFLOW.md#rule.headings): the plan's headings name the commits; a plan is laid out as its file says; where a hook or a tool asks for the plan in a shape of its own, the plan is still written whole as the doc; its case is added to step 2, Write the plan. From assent#19 and assent#119.
+- Changed [rule.finaltab](WORKFLOW.md#rule.finaltab): the Final is laid out as the plan's file says. From assent#19.
+- Changed [rule.reviewroles](WORKFLOW.md#rule.reviewroles): a reviewer of a plan is given its format. From assent#19.
+- Changed [rule.loopchange](WORKFLOW.md#rule.loopchange): a change to how a plan or a proposal is laid out goes into its file, not into the local workflow. From assent#19.
+
 ## 0.31.1.187
 
 A project holds the instructions of the core's own reviewers, to read and to change, and a proposal for the core is never filed unseen.

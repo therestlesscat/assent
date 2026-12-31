@@ -41,6 +41,7 @@ LOCALSET = ".assent/settings.local.json"
 CHANGES = ".assent/core/CHANGES.md"
 BACKGROUNDS = ".assent/core/WORKFLOW-BACKGROUND.md"
 LICENSE = ".assent/core/LICENSE"
+FORMATS = ".assent/formats"  # how a plan and a proposal for the core are laid out, the project's own (#19)
 VERSION = re.compile(r"^<!-- (?:assent|reverse-ponytail) core ([0-9]+(?:\.[0-9]+)*) -->$")
 NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 # The update check (#5): the local workflow's `Core:` line, a changelog line it reads, a key and its left edge.
@@ -307,6 +308,12 @@ def changed_keys(changelog, header, core):
     return keys, issues
 
 
+def formats():
+    """The names of the formats the plugin carries (#19)."""
+    folder = os.path.join(PLUGIN, "formats")
+    return sorted(n for n in os.listdir(folder) if n.endswith(".md")) if os.path.isdir(folder) else []
+
+
 def local_items(local):
     """[(name, text)] of the local workflow's rules that are not retired, each up to the next item, heading or
     blank line not followed by an indented one, and of its Settings lines, named by their first link."""
@@ -337,11 +344,20 @@ def local_items(local):
     return [(name, body) for name, body in items]
 
 
+def lacking_formats():
+    """The formats that the project lacks and the update command would add: none with settings that are missing or broken."""
+    there = os.path.isfile(COMMITTED) and json_object(COMMITTED) is not None and not os.path.isfile(FORMATS) and not any(
+        map(os.path.islink, (".assent", FORMATS, COMMITTED)))  # where the command adds nothing, or cannot
+    return [n for n in formats() if not os.path.lexists(f"{FORMATS}/{n}")] if there else []
+
+
 def next_step(pending, behind, codex):
     """What finishes an update of the core, for the owner (#111): what happened, the command to type, and what the agent
     then does. `pending` is uncommitted()'s answer; `behind`, where the local workflow was last checked against an older core, is
     (that core, this one, how many local rules may need a change). None where nothing is left to do."""
-    if not behind and not (pending and pending[0]):
+    lacking = lacking_formats()
+    level = not behind and not (pending and pending[0])  # nothing of an update is left, but maybe what it would have added
+    if level and (pending or not lacking):
         return pending and f"the core's copy, {FOLDER}/, has changes that are not committed yet. Commit them, or ask the agent to."
     does = []
     if behind and behind[2]:
@@ -357,13 +373,18 @@ def next_step(pending, behind, codex):
             adds.append(f"adds the reviewers' instructions to {reviewers.FOLDER}/")  # #123
     except Exception:  # never at the cost of what else the hook hands over
         pass
+    if lacking:
+        adds.append(f"adds the formats of a plan and a proposal to {FORMATS}/")  # #19
     does += adds
     if pending or adds:
         does.append("prepares the commit")
+    step = f"type {'$' if codex else '/'}assent:update-core and send it.\n  The agent then {', and '.join(does)}."
+    if level:  # as where an agent raised the version line without the command (#19)
+        return (f"this project lacks {len(lacking)} of the files in {FORMATS}/ that say how the agent lays out a plan and a proposal for the core. "
+                f"To have no format for one, leave its file empty.\n  To add what is missing, {step}")
     what = (f"the core was updated from {pending[0]} to {pending[1]}." if pending and pending[0] else
             f"the core is {behind[1]}, and this project's local rules were last checked against {behind[0]}.")
-    return (f"{what}\n  To finish the update, type {'$' if codex else '/'}assent:update-core and send it."
-            f"\n  The agent then {', and '.join(does)}.\n  What changed: {CHANGES if os.path.isfile(COPY) else OWN_CHANGES}")
+    return (f"{what}\n  To finish the update, {step}\n  What changed: {CHANGES if os.path.isfile(COPY) else OWN_CHANGES}")
 
 
 def update_check(room):
@@ -628,15 +649,16 @@ def run():
     said = replace_copy(codex, setup)
     pending = uncommitted()
     at = len(SHOWN)
-    if pending:  # said at once, so that a fault below does not take it, and again in full once the local rules are read
-        show(next_step(pending, None, codex))
+    step = next_step(pending, None, codex)
+    if step:  # said at once, so that a fault below does not take it, and again in full once the local rules are read
+        show(step)
     gaps = note(codex, setup)
     gaps += reviews(codex)
     # What the note already holds, as Claude Code is given it: the update check takes what room is left.
     used = sum(len("assent: ") + len(s) + 1 for s in gaps + said)
     rules, behind = update_check(CAP - used)
     if behind:
-        SHOWN[at:at + bool(pending)] = [next_step(pending, behind, codex)]
+        SHOWN[at:at + bool(step)] = [next_step(pending, behind, codex)]
     said += rules
     # Claude Code loads the files itself: the note alone.
     context = handed(gaps + said, setup, check) if codex else "".join(f"assent: {s}\n" for s in gaps + said)
