@@ -2,6 +2,26 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.32.2.191
+
+Fifteen proposals taken in: a sentence or more in fifteen rules.
+
+- Changed [rule.offerissue](WORKFLOW.md#rule.offerissue): the issue recommended is checked, read-only, against the code and for how often its case comes up before it is offered; its case is added to step 1, Take the issue. From assent#115.
+- Changed [rule.fastissue](WORKFLOW.md#rule.fastissue): an investigation the ask names goes into the issue and is not done first; its case is added to step 1. From assent#106.
+- Changed [rule.noreproduce](WORKFLOW.md#rule.noreproduce): an issue that rests on what another program does has that seen again before its plan; where that program cannot be run, the plan says so; its case is added to step 1, and the case of assent#49 there is corrected, as the fault was the machine's. From assent#120 and assent#113.
+- Changed [rule.plancontents](WORKFLOW.md#rule.plancontents): a plan that changes an earlier issue's decision searches for that issue's number and lists each part that follows the decision; its case is added to step 2, Write the plan. From assent#112.
+- Changed [rule.questions](WORKFLOW.md#rule.questions): a question about something kept that no longer fits offers an option that keeps nothing; its case is added to step 2. From assent#109.
+- Changed [rule.baseline](WORKFLOW.md#rule.baseline): a time compared before and after is taken from the old code and the new in turn, three rounds or more; its case is added to step 2. From assent#108.
+- Changed [rule.livebefore](WORKFLOW.md#rule.livebefore): a live check that compares a time takes it as rule.baseline now says, and the commit's ask says what a live check showed. From assent#108 and assent#132.
+- Changed [rule.fixsame](WORKFLOW.md#rule.fixsame): a finding that a run showed is fixed once that same run no longer shows it; its case is added to step 7, Build review. From assent#124.
+- Changed [rule.groupreviews](WORKFLOW.md#rule.groupreviews): the owner's word about their own review does not answer whether the build reviews are grouped; its case is added to step 7. From assent#103.
+- Changed [rule.offlinecopy](WORKFLOW.md#rule.offlinecopy): `git checkout-index` makes a copy in an empty folder only, as over a clone it leaves each file a change deletes or renames; a clone takes the change as rule.reviewreport says. From assent#121.
+- Changed [rule.startreview](WORKFLOW.md#rule.startreview): the commit's ask names its parts in order, each with the rule that asks for it, and the ask for a group's review opens with where the owner stands; their cases are added to step 8. From assent#132 and assent#125.
+- Changed [rule.ownerreview](WORKFLOW.md#rule.ownerreview): a change with something new for the user to see or press is offered to the owner to use in their own installation before their review, and a bug fix with numbered steps that show the fault on the code before it and then the fix; their cases are added to step 8, The owner's review. From assent#104.
+- Changed [rule.reviewreport](WORKFLOW.md#rule.reviewreport): a reviewer puts a staged change into its clone through a file in its own folder, with the git settings that change a patch turned off: `git -C <project> diff --cached --binary --no-color --no-ext-diff --no-textconv --submodule=short --ignore-submodules=none --unified=3 --src-prefix=a/ --dst-prefix=b/ --output=<folder>/staged.patch`, then `git -C <clone> apply --index --whitespace=nowarn <folder>/staged.patch`; the plugin's agents say it too; its case is added to step A. From assent#121.
+- Changed [rule.savereport](WORKFLOW.md#rule.savereport): when an agent's report comes back, the owner is told before its findings are worked on; its case is added to step A, Agents in the loop. From assent#116.
+- Changed [rule.runclaim](WORKFLOW.md#rule.runclaim): a list of findings too long for the session to run each goes to a fresh agent first, as bare claims with their proposed fixes; its case is added to step A. From assent#127.
+
 ## 0.32.1.190
 
 Two lessons of the formats for plans and proposals.
