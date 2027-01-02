@@ -111,24 +111,24 @@
 {"id":"ar.rule.2.5.s2.c2","hash":"70e6763c24f6d004","kinds":[],"outcome":"merged","target":"mm.rule.2.5.s2.c2","detail":null,"why":null,"answer":null,"read":"8ac87757f58094ff"}
 {"id":"ar.rule.2.6.s1.c1","hash":"810154076ef383e7","kinds":[],"outcome":"merged","target":"mm.rule.2.6.s1.c1","detail":null,"why":null,"answer":null,"read":"ecaf948297431f00"}
 {"id":"ar.rule.2.6.s1.c2","hash":"21c8e01f64272a3d","kinds":["label"],"outcome":"merged","target":"mm.rule.2.6.s1.c2","detail":null,"why":null,"answer":null,"read":"a06bc2b16b8e6742"}
-{"id":"ar.rule.2.6.s2.c1","hash":"5709548d86311b5c","kinds":["label"],"outcome":"kept","target":"rule.plainwords","detail":null,"why":null,"answer":null,"read":null}
-{"id":"ar.rule.2.6.s2.c2","hash":"978e1c23307e9efa","kinds":["label"],"outcome":"made general","target":"rule.plainwords","detail":"drafts/agent-review.nvim/WORKFLOW.md#localrule.4.neovimui","why":"the keymap in the example is Neovim's; the core keeps actions named as the user meets them, and the draft gives the example","answer":null,"read":"c9ffdf21856f7a54"}
+{"id":"ar.rule.2.6.s2.c1","hash":"5709548d86311b5c","kinds":["label"],"outcome":"reworded","target":"plugin/formats/plan.md#Words this plan uses","detail":null,"why":"how a plan is laid out is the project's own (rule.corefit), and the plan's format, which each project keeps in .assent/formats/, holds it: its default is the plugin's plugin/formats/plan.md (assent#135)","answer":null,"read":"2401c2ded426150b"}
+{"id":"ar.rule.2.6.s2.c2","hash":"978e1c23307e9efa","kinds":["label"],"outcome":"made general","target":"rule.plainwords","detail":"drafts/agent-review.nvim/WORKFLOW.md#localrule.4.neovimui","why":"the keymap in the example is Neovim's; the core keeps actions named as the user meets them, and the draft gives the example","answer":null,"read":"f7aa729d6576b29c"}
 {"id":"ar.rule.2.6.s2.c3","hash":"4e3fbf7ce434af3b","kinds":[],"outcome":"kept","target":"rule.plainwords","detail":null,"why":null,"answer":null,"read":null}
 {"id":"ar.rule.2.6.s2.c4","hash":"6a7e83aea25f438b","kinds":[],"outcome":"kept","target":"rule.plainwords","detail":null,"why":null,"answer":null,"read":null}
 {"id":"ar.rule.2.6.s2.c5","hash":"0bed23e1e7ff1650","kinds":[],"outcome":"kept","target":"rule.plainwords","detail":null,"why":null,"answer":null,"read":null}
 {"id":"ar.rule.2.6.s2.c6","hash":"3ac63e648afca94c","kinds":[],"outcome":"kept","target":"rule.plainwords","detail":null,"why":null,"answer":null,"read":null}
 {"id":"ar.rule.2.6.s2.c7","hash":"2ac795c91406bd15","kinds":["term","term"],"outcome":"merged","target":"mm.rule.2.6.s2.c4","detail":null,"why":null,"answer":null,"read":"038c0f6452d20baa"}
-{"id":"ar.rule.2.6.s2.c8","hash":"e9ba45f1fd9f2cdf","kinds":["label"],"outcome":"merged","target":"mm.rule.2.6.s2.c5","detail":null,"why":null,"answer":null,"read":"dd9d6d551c72906d"}
-{"id":"ar.rule.2.6.s2.c9","hash":"75710a616754053e","kinds":[],"outcome":"merged","target":"mm.rule.2.6.s2.c6","detail":null,"why":null,"answer":null,"read":"e56c4c969a6b12a1"}
-{"id":"ar.rule.2.6.s2.c10","hash":"f5f00b3fad262e8c","kinds":[],"outcome":"merged","target":"mm.rule.2.6.s2.c7","detail":null,"why":null,"answer":null,"read":"17ba3211da4b7df3"}
+{"id":"ar.rule.2.6.s2.c8","hash":"e9ba45f1fd9f2cdf","kinds":["label"],"outcome":"merged","target":"mm.rule.2.6.s2.c5","detail":null,"why":null,"answer":null,"read":"d52b564520be9172"}
+{"id":"ar.rule.2.6.s2.c9","hash":"75710a616754053e","kinds":[],"outcome":"merged","target":"mm.rule.2.6.s2.c6","detail":null,"why":null,"answer":null,"read":"11c05b25f0384d91"}
+{"id":"ar.rule.2.6.s2.c10","hash":"f5f00b3fad262e8c","kinds":[],"outcome":"merged","target":"mm.rule.2.6.s2.c7","detail":null,"why":null,"answer":null,"read":"53c49afb09a51169"}
 {"id":"ar.rule.2.6.s2.c11","hash":"3f9af2bff8be5172","kinds":[],"outcome":"merged","target":"mm.rule.2.6.s2.c8","detail":null,"why":null,"answer":null,"read":"3763fb0ceeefa18c"}
-{"id":"ar.rule.2.7.s1.c1","hash":"dbf9b5754eecb808","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c1","detail":null,"why":null,"answer":null,"read":"0b17113b80629417"}
-{"id":"ar.rule.2.7.s1.c2","hash":"109984345d73d66f","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c2","detail":null,"why":null,"answer":null,"read":"bc910a95d8f247cf"}
-{"id":"ar.rule.2.7.s1.c3","hash":"6e1bb07a437068f4","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c3","detail":null,"why":null,"answer":null,"read":"455dcfc444cf31a8"}
-{"id":"ar.rule.2.7.s1.c4","hash":"3cf0db2740897bda","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c4","detail":null,"why":null,"answer":null,"read":"a53ee54e0c9a69b9"}
-{"id":"ar.rule.2.7.s1.c5","hash":"2c6f1da625dd43d8","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c5","detail":null,"why":null,"answer":null,"read":"f754bbd502188396"}
-{"id":"ar.rule.2.7.s1.c6","hash":"cb1b637cd8bf9d51","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c6","detail":null,"why":null,"answer":null,"read":"a944d276ceededc9"}
-{"id":"ar.rule.2.7.s1.c7","hash":"8bcaeaa9d3452cbf","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c7","detail":null,"why":null,"answer":null,"read":"aae682f4262f1037"}
+{"id":"ar.rule.2.7.s1.c1","hash":"dbf9b5754eecb808","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c1","detail":null,"why":null,"answer":null,"read":"d4b9c22eb1e6b315"}
+{"id":"ar.rule.2.7.s1.c2","hash":"109984345d73d66f","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c2","detail":null,"why":null,"answer":null,"read":"24df891cf29e040b"}
+{"id":"ar.rule.2.7.s1.c3","hash":"6e1bb07a437068f4","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c3","detail":null,"why":null,"answer":null,"read":"1d5933559c2ba63d"}
+{"id":"ar.rule.2.7.s1.c4","hash":"3cf0db2740897bda","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c4","detail":null,"why":null,"answer":null,"read":"07b16be5e46518dc"}
+{"id":"ar.rule.2.7.s1.c5","hash":"2c6f1da625dd43d8","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c5","detail":null,"why":null,"answer":null,"read":"81a6d31cc0f6e527"}
+{"id":"ar.rule.2.7.s1.c6","hash":"cb1b637cd8bf9d51","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c6","detail":null,"why":null,"answer":null,"read":"86cfde9234fb1188"}
+{"id":"ar.rule.2.7.s1.c7","hash":"8bcaeaa9d3452cbf","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s1.c7","detail":null,"why":null,"answer":null,"read":"4a76f105ebe66f59"}
 {"id":"ar.rule.2.7.s2.c1","hash":"abb9885456eda705","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s2.c1","detail":null,"why":null,"answer":null,"read":"379121d5486e9a32"}
 {"id":"ar.rule.2.7.s2.c2","hash":"30f8fd580ab54d7a","kinds":[],"outcome":"merged","target":"mm.rule.2.7.s2.c2","detail":null,"why":null,"answer":null,"read":"380dad6181fd3981"}
 {"id":"ar.rule.2.8.s1.c1","hash":"9e1e52d540f34cae","kinds":[],"outcome":"merged","target":"mm.rule.2.8.s1.c1","detail":null,"why":null,"answer":null,"read":"90da7678064f0720"}
@@ -273,7 +273,7 @@
 {"id":"ar.step.3.heading.1","hash":"39ca5635a3e6ee73","kinds":[],"outcome":"merged","target":"mm.step.3.heading.1","detail":null,"why":null,"answer":null,"read":"9dc706870161acb0"}
 {"id":"ar.rule.3.1.s1.c1","hash":"1b66772f7d9be1fa","kinds":[],"outcome":"reworded","target":"rule.planreview","detail":null,"why":"model-manager's text, the base, is kept whole, and agent-review.nvim's exception for the short path is a sentence of its own (rules are named by key, not numbered (issue3.question.2))","answer":null,"read":null}
 {"id":"ar.rule.3.1.s1.c2","hash":"7ed94aa60c1eb20d","kinds":[],"outcome":"kept","target":"rule.planreview","detail":null,"why":null,"answer":null,"read":null}
-{"id":"ar.rule.3.1.s1.c3","hash":"02ea5c94cd5719e1","kinds":[],"outcome":"reworded","target":"rule.planreview","detail":null,"why":"\"this file\" is the loop's file: in a project its local workflow, and in assent the core (#1, point 7), as rule.removesearch says; AGENTS.md as the project's AGENTS.md files; that the core is read or written too is assent's own, in its localrule.47.writescore (assent#63)","answer":null,"read":"0abd5e7c459d3297"}
+{"id":"ar.rule.3.1.s1.c3","hash":"02ea5c94cd5719e1","kinds":[],"outcome":"reworded","target":"rule.planreview","detail":null,"why":"\"this file\" is the loop's file: in a project its local workflow, and in assent the core (#1, point 7), as rule.removesearch says; AGENTS.md as the project's AGENTS.md files; that the core is read or written too is assent's own, in its localrule.47.writescore (assent#63)","answer":null,"read":"d23ac8a205f17778"}
 {"id":"ar.rule.3.1.s1.c4","hash":"0ab4daff75d64254","kinds":[],"outcome":"merged","target":"mm.rule.3.1.s1.c3","detail":null,"why":null,"answer":null,"read":"9f5291492ee3850d"}
 {"id":"ar.rule.3.1.s2","hash":"82ec9d0417d3bb29","kinds":[],"outcome":"merged","target":"mm.rule.3.1.s2","detail":null,"why":null,"answer":null,"read":"5a24f15f1469e9b5"}
 {"id":"ar.rule.3.2.s1.c1","hash":"b2c5703611a3b427","kinds":[],"outcome":"dropped","target":null,"detail":null,"why":"when a plan review is split","answer":"issue18.decision.1: a review has an agent for each of its roles, and is not split (assent#18)","read":"befa79e38277c0db"}
@@ -325,7 +325,7 @@
 {"id":"ar.rule.4.3.s2.c1","hash":"ccb45d931e349d29","kinds":[],"outcome":"kept","target":"rule.editinplace","detail":null,"why":null,"answer":null,"read":null}
 {"id":"ar.rule.4.3.s2.c2","hash":"79636a210b5da2b4","kinds":[],"outcome":"kept","target":"rule.editinplace","detail":null,"why":null,"answer":null,"read":null}
 {"id":"ar.rule.4.3.s2.c3","hash":"7e0d8b98af699d38","kinds":[],"outcome":"kept","target":"rule.editinplace","detail":null,"why":null,"answer":null,"read":null}
-{"id":"ar.rule.4.3.s3","hash":"d129f20b8ff7c30c","kinds":[],"outcome":"merged","target":"mm.rule.4.3.s2","detail":null,"why":null,"answer":null,"read":"6c85d5a7a6438a5e"}
+{"id":"ar.rule.4.3.s3","hash":"d129f20b8ff7c30c","kinds":[],"outcome":"merged","target":"mm.rule.4.3.s2","detail":null,"why":null,"answer":null,"read":"cdf1f4630e27974d"}
 {"id":"ar.rule.4.3.s4","hash":"a2278db7e0876688","kinds":[],"outcome":"merged","target":"mm.rule.4.3.s3","detail":null,"why":null,"answer":null,"read":"c1e93e4da48a15e7"}
 {"id":"ar.rule.4.3.s5.c1","hash":"2981bfe9878d2ff6","kinds":[],"outcome":"merged","target":"mm.rule.4.3.s4.c1","detail":null,"why":null,"answer":null,"read":"0648e6c9a7760262"}
 {"id":"ar.rule.4.3.s5.c2","hash":"5781cba5cc2c72bf","kinds":[],"outcome":"merged","target":"mm.rule.4.3.s4.c2","detail":null,"why":null,"answer":null,"read":"b2cc5acbe316ab7d"}
@@ -354,8 +354,8 @@
 {"id":"ar.rule.5.1.s1.c1","hash":"87af4b21bab0308d","kinds":[],"outcome":"merged","target":"mm.rule.5.1.s1.c1","detail":null,"why":null,"answer":null,"read":"f2e7e5d001656cd1"}
 {"id":"ar.rule.5.1.s1.c2","hash":"c070ca6054b76cef","kinds":[],"outcome":"merged","target":"mm.rule.5.1.s1.c2","detail":null,"why":null,"answer":null,"read":"1fbc316b79387107"}
 {"id":"ar.rule.5.1.s1.c3","hash":"f6b2b8d472c14680","kinds":[],"outcome":"merged","target":"mm.rule.5.1.s1.c3","detail":null,"why":null,"answer":null,"read":"00c9e3fed6ee0385"}
-{"id":"ar.rule.5.1.s2.c1","hash":"d842017516dde428","kinds":[],"outcome":"merged","target":"mm.rule.5.1.s2.c1","detail":null,"why":null,"answer":null,"read":"69303ae79ba8cdc8"}
-{"id":"ar.rule.5.1.s2.c2","hash":"117d687a12858fb4","kinds":[],"outcome":"kept","target":"rule.finaltab","detail":null,"why":null,"answer":null,"read":null}
+{"id":"ar.rule.5.1.s2.c1","hash":"d842017516dde428","kinds":[],"outcome":"merged","target":"mm.rule.5.1.s2.c1","detail":null,"why":null,"answer":null,"read":"5c2b8b0f3758b4c3"}
+{"id":"ar.rule.5.1.s2.c2","hash":"117d687a12858fb4","kinds":[],"outcome":"reworded","target":"plugin/formats/plan.md#","detail":null,"why":"the Final's tab stays in rule.finaltab; its Decided list, and its lack of a rounds line, are the plan's format's, which each project keeps in .assent/formats/: its default is the plugin's plugin/formats/plan.md (assent#135)","answer":null,"read":"8ba746985e006768"}
 {"id":"ar.rule.5.1.s2.c3","hash":"56dae37bf69402bc","kinds":[],"outcome":"merged","target":"mm.rule.5.1.s2.c4","detail":null,"why":null,"answer":null,"read":"e3da918e99a4f572"}
 {"id":"ar.rule.5.1.s3.c1","hash":"002ecbfef1daea09","kinds":[],"outcome":"merged","target":"mm.rule.5.1.s3.c1","detail":null,"why":null,"answer":null,"read":"f51b50d4d32196d4"}
 {"id":"ar.rule.5.1.s3.c2","hash":"9c56dba0dde4ebc8","kinds":[],"outcome":"merged","target":"mm.rule.5.1.s3.c2","detail":null,"why":null,"answer":null,"read":"fe49431788f5c081"}
@@ -645,8 +645,8 @@
 {"id":"ar.rule.9.1.s4.c2","hash":"2080fb03af8ffaa1","kinds":[],"outcome":"merged","target":"mm.rule.9.1.s3.c4","detail":null,"why":null,"answer":null,"read":"fbdd6133cf7c7a71"}
 {"id":"ar.rule.9.1.s5","hash":"5addfc577403c06d","kinds":[],"outcome":"dropped","target":"rule.push","detail":"setting.branches","why":"the loop no longer describes Claude Code's auto-mode check refusing a push; rule.push keeps that a push is made only when asked, and never forced","answer":"issue34.decision.2 and assent#34's Decided: a push is still made only when asked, and the loop no longer describes an agent's permission check","read":"69817f523b3bcfe0"}
 {"id":"ar.rule.9.2.s1.c1","hash":"cc1e58a3530f2029","kinds":[],"outcome":"kept","target":"rule.release","detail":null,"why":null,"answer":null,"read":null}
-{"id":"ar.rule.9.2.s1.c2","hash":"77fb4dfe9ddf0ea5","kinds":[],"outcome":"reworded","target":"rule.release","detail":null,"why":"the plugin is what agent-review.nvim releases; the core says the owner's own time using what is released","answer":null,"read":"a7f238eb3a404d7f"}
-{"id":"ar.rule.9.2.s1.c3","hash":"2f8fae12f623b964","kinds":[],"outcome":"merged","target":"mm.rule.9.2.s1.c3","detail":null,"why":null,"answer":null,"read":"c0ff4df8b51a649e"}
+{"id":"ar.rule.9.2.s1.c2","hash":"77fb4dfe9ddf0ea5","kinds":[],"outcome":"dropped","target":null,"detail":null,"why":"one owner's preference, which another owner could want the other way","answer":"issue134.decision.5: that a release comes after the owner's own time using what it releases, and is not proposed, is one owner's preference, taken out of rule.release by the any-owner pass; assent keeps it as localrule.66.releasetrial (assent#135)","read":"e5dc9e6257cd3eb3"}
+{"id":"ar.rule.9.2.s1.c3","hash":"2f8fae12f623b964","kinds":[],"outcome":"dropped","target":null,"detail":null,"why":"one owner's preference, which another owner could want the other way","answer":"issue134.decision.5: that a release comes after the owner's own time using what it releases, and is not proposed, is one owner's preference, taken out of rule.release by the any-owner pass; assent keeps it as localrule.66.releasetrial (assent#135)","read":"e5dc9e6257cd3eb3"}
 {"id":"ar.rule.9.3.s1.c1","hash":"867b76741ef12762","kinds":[],"outcome":"merged","target":"mm.rule.9.3.s1.c1","detail":null,"why":null,"answer":null,"read":"3a8cbce5d65546b9"}
 {"id":"ar.rule.9.3.s1.c2","hash":"e5e8b427792a3354","kinds":[],"outcome":"kept","target":"rule.learnings","detail":null,"why":null,"answer":null,"read":null}
 {"id":"ar.rule.9.3.s2.c1","hash":"cddbb3ad568e1e8e","kinds":[],"outcome":"kept","target":"rule.learnings","detail":null,"why":null,"answer":null,"read":null}

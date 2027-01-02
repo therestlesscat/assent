@@ -47,7 +47,7 @@ class Formats(unittest.TestCase):
 
     def test_what_a_file_means_beside_the_rules_is_said_in_one_place(self):
         words = RULES.get("setting.formats", "")
-        for said in ("right before the document is written", "The file decides: a part that it does not name is left out, also where a rule names it.", "no such file, or an empty one, the rules alone say it",
+        for said in ("right before the document is written", "The file decides: a part that it does not name is left out, also where a rule names it.", "no such file, or an empty one, the rules alone say what they hold; where there is none, the update command adds the plugin's own",
                      "holds over the file", "goes into its file, not into a rule", "the owner is still asked each open question."):
             self.assertIn(said, words)
         self.assertIn("and for a plan its format ([setting.formats](#setting.formats))", RULES["rule.reviewroles"])
@@ -67,9 +67,11 @@ class Formats(unittest.TestCase):
                           "Before it go only a rule of the project's own, in `.assent/WORKFLOW.md`, and what no file can leave out (`setting.formats`).", text, name)
             self.assertRegex(text, r"None is left out: [^.]*that does not apply[^.]* says why, such as ", name)
 
-    def test_the_plans_headings_are_those_of_its_rule(self):
-        named = re.match(r" The usual headings - (.*?) - each kept short", RULES["rule.headings"]).group(1)
-        self.assertEqual([h.lower() for h in headings("plan.md")], named.lower().split(", "))
+    def test_a_plans_headings_are_its_formats_alone(self):
+        # #135: how a plan is laid out is the project's own, so the rule names the format and no heading of its own.
+        self.assertIn("A plan is laid out as `.assent/formats/plan.md` says", RULES["rule.headings"])
+        for heading in headings("plan.md"):
+            self.assertNotIn(heading.lower(), RULES["rule.headings"].lower())
 
     def test_setup_the_update_command_and_the_readme_name_each(self):
         for text in (read(PLUGIN, "skills", "setup", "SKILL.md"), read(PLUGIN, "skills", "update-core", "SKILL.md"),

@@ -6,8 +6,8 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 
 | Source | Pin | Pieces | Kept | Reworded | Made general | Converted | Merged | Held for a project | Dropped | Pending |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| model-manager's WORKFLOW.md | `fd7fc15` | 1173 | 502 | 402 | 55 | 115 | 0 | 27 | 72 | 0 |
-| agent-review.nvim's WORKFLOW.md | `c8ca5af` | 737 | 128 | 109 | 52 | 6 | 354 | 33 | 55 | 0 |
+| model-manager's WORKFLOW.md | `fd7fc15` | 1173 | 490 | 413 | 54 | 115 | 0 | 27 | 74 | 0 |
+| agent-review.nvim's WORKFLOW.md | `c8ca5af` | 737 | 126 | 110 | 52 | 6 | 353 | 33 | 57 | 0 |
 
 ## The core
 
@@ -49,8 +49,8 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | [rule.plancontents](../plugin/core/WORKFLOW.md#rule.plancontents) | `mm.rule.2.3`; `ar.rule.2.3` | 10 | 1 | 4 | 0 | 10 |
 | [rule.settingchange](../plugin/core/WORKFLOW.md#rule.settingchange) | `mm.rule.2.4`; `ar.rule.2.4` | 0 | 2 | 0 | 0 | 0 |
 | [rule.plandoc](../plugin/core/WORKFLOW.md#rule.plandoc) | `mm.rule.2.5`; `ar.rule.2.5` | 4 | 0 | 0 | 0 | 4 |
-| [rule.plainwords](../plugin/core/WORKFLOW.md#rule.plainwords) | `mm.rule.2.6`; `ar.rule.2.6` | 12 | 2 | 2 | 0 | 7 |
-| [rule.headings](../plugin/core/WORKFLOW.md#rule.headings) | `mm.rule.2.7`; `ar.rule.2.7` | 8 | 1 | 0 | 0 | 9 |
+| [rule.plainwords](../plugin/core/WORKFLOW.md#rule.plainwords) | `mm.rule.2.6`; `ar.rule.2.6` | 8 | 1 | 2 | 0 | 4 |
+| [rule.headings](../plugin/core/WORKFLOW.md#rule.headings) | `mm.rule.2.7`; `ar.rule.2.7` | 2 | 0 | 0 | 0 | 2 |
 | [rule.diagram](../plugin/core/WORKFLOW.md#rule.diagram) | `mm.rule.2.8`; `ar.rule.2.8` | 4 | 0 | 0 | 0 | 4 |
 | [rule.mockup](../plugin/core/WORKFLOW.md#rule.mockup) | `mm.rule.2.9`; `ar.rule.2.9` | 3 | 5 | 1 | 0 | 1 |
 | [rule.forandagainst](../plugin/core/WORKFLOW.md#rule.forandagainst) | `mm.rule.2.10`; `ar.rule.2.10` | 11 | 2 | 2 | 0 | 7 |
@@ -101,7 +101,7 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | Its heading | `mm.step.4`: heading; `ar.step.4`: heading | 1 | 0 | 0 | 0 | 1 |
 | [rule.explicityes](../plugin/core/WORKFLOW.md#rule.explicityes) | `mm.rule.4.1`; `ar.rule.4.1` | 2 | 0 | 0 | 0 | 2 |
 | [rule.readall](../plugin/core/WORKFLOW.md#rule.readall) | `mm.rule.4.2`; `ar.rule.4.2` | 3 | 0 | 0 | 1 | 3 |
-| [rule.editinplace](../plugin/core/WORKFLOW.md#rule.editinplace) | `mm.rule.4.3`; `ar.rule.4.3` | 11 | 2 | 0 | 0 | 7 |
+| [rule.editinplace](../plugin/core/WORKFLOW.md#rule.editinplace) | `mm.rule.4.3`; `ar.rule.4.3` | 10 | 2 | 0 | 0 | 6 |
 | [rule.answersnotyes](../plugin/core/WORKFLOW.md#rule.answersnotyes) | `mm.rule.4.4`; `ar.rule.4.4` | 3 | 1 | 0 | 0 | 4 |
 | [rule.foundlater](../plugin/core/WORKFLOW.md#rule.foundlater) | `mm.rule.4.5`; `ar.rule.4.5` | 3 | 1 | 0 | 0 | 4 |
 | [rule.shortanswers](../plugin/core/WORKFLOW.md#rule.shortanswers) | `mm.rule.4.6`; `ar.rule.4.6` | 11 | 0 | 0 | 0 | 8 |
@@ -112,7 +112,7 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | Place | From | Kept | Reworded | Made general | Converted | Merged |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its heading | `mm.step.5`: heading; `ar.step.5`: heading | 1 | 0 | 0 | 0 | 1 |
-| [rule.finaltab](../plugin/core/WORKFLOW.md#rule.finaltab) | `mm.rule.5.1`; `ar.rule.5.1` | 7 | 2 | 1 | 0 | 7 |
+| [rule.finaltab](../plugin/core/WORKFLOW.md#rule.finaltab) | `mm.rule.5.1`; `ar.rule.5.1` | 5 | 2 | 1 | 0 | 6 |
 | [rule.cleanfinal](../plugin/core/WORKFLOW.md#rule.cleanfinal) | `mm.rule.5.2`; `ar.rule.5.2` | 16 | 0 | 0 | 0 | 11 |
 | [rule.postfirst](../plugin/core/WORKFLOW.md#rule.postfirst) | `mm.rule.5.3`; `ar.rule.5.3` | 1 | 0 | 0 | 0 | 1 |
 | [rule.publictext](../plugin/core/WORKFLOW.md#rule.publictext) | `mm.rule.5.4`; `ar.rule.5.4` | 14 | 2 | 6 | 0 | 9 |
@@ -191,7 +191,7 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | --- | --- | --- | --- | --- | --- | --- |
 | Its heading | `mm.step.9`: heading; `ar.step.9`: heading | 1 | 0 | 0 | 0 | 1 |
 | [rule.push](../plugin/core/WORKFLOW.md#rule.push) | `mm.rule.9.1`; `ar.rule.9.1` | 4 | 2 | 5 | 0 | 2 |
-| [rule.release](../plugin/core/WORKFLOW.md#rule.release) | `mm.rule.9.2`; `ar.rule.9.2` | 2 | 1 | 2 | 0 | 1 |
+| [rule.release](../plugin/core/WORKFLOW.md#rule.release) | `mm.rule.9.2`; `ar.rule.9.2` | 1 | 0 | 1 | 0 | 0 |
 | [rule.learnings](../plugin/core/WORKFLOW.md#rule.learnings) | `mm.rule.9.3`; `ar.rule.9.3` | 17 | 17 | 5 | 0 | 3 |
 | [rule.loopchange](../plugin/core/WORKFLOW.md#rule.loopchange) | `mm.rule.9.4`; `ar.rule.9.4` | 1 | 2 | 0 | 0 | 1 |
 | [rule.corefit](../plugin/core/WORKFLOW.md#rule.corefit) | No source piece | 0 | 0 | 0 | 0 | 0 |
@@ -225,7 +225,7 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | [adapter.testrun](../plugin/core/WORKFLOW.md#adapter.testrun) | 14 | `mm.loop`; `mm.rule.5.7`; `mm.rule.6.1`; `mm.rule.6.9`; `mm.rule.7.1`; `mm.rule.8.3`; `ar.loop`; `ar.rule.5.7`; `ar.rule.6.1`; `ar.rule.6.15` |
 | [adapter.review](../plugin/core/WORKFLOW.md#adapter.review) | 33 | `mm.loop`; `mm.rule.8.1`; `mm.rule.8.2`; `mm.rule.8.3`; `mm.rule.8.4`; `mm.rule.8.6`; `mm.step.8`: heading; `ar.loop`; `ar.rule.5.12`; `ar.rule.7.6`; `ar.rule.7.7`; `ar.rule.7.8`; `ar.rule.8.1`; `ar.rule.8.2`; `ar.rule.8.3`; `ar.rule.8.4`; `ar.rule.8.6`; `ar.step.8`: heading |
 | [adapter.livecheck](../plugin/core/WORKFLOW.md#adapter.livecheck) | 6 | `mm.rule.2.22`; `ar.rule.2.22`; `ar.rule.5.14` |
-| [setting.platforms](../plugin/core/WORKFLOW.md#setting.platforms) | 6 | `mm.rule.2.3`; `mm.rule.2.10`; `mm.rule.9.2`; `ar.rule.2.3`; `ar.rule.2.10`; `ar.rule.6.14` |
+| [setting.platforms](../plugin/core/WORKFLOW.md#setting.platforms) | 5 | `mm.rule.2.3`; `mm.rule.2.10`; `ar.rule.2.3`; `ar.rule.2.10`; `ar.rule.6.14` |
 | [setting.commitsize](../plugin/core/WORKFLOW.md#setting.commitsize) | 3 | `mm.rule.2.18`; `mm.rule.6.4` |
 | [setting.repository](../plugin/core/WORKFLOW.md#setting.repository) | 4 | `mm.bg`; `mm.rule.5.6`; `ar.rule.5.6` |
 | [setting.commands](../plugin/core/WORKFLOW.md#setting.commands) | 0 | No source piece |
@@ -357,6 +357,8 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | `mm.rule.7.2.s2.c2` | what a split build review is given, and that it is asked first |
 | `mm.rule.8.4.s1.c1` | a finished review now ends step 8, with or without comments; rule.finishnotyes keeps the review that ended without being finished |
 | `mm.rule.8.7.s1.c1` | no commit question is asked after the review: the finished review ends step 8 |
+| `mm.rule.9.2.s1.c2` | one owner's preference, which another owner could want the other way |
+| `mm.rule.9.2.s1.c3` | one owner's preference, which another owner could want the other way |
 | `ar.rule.1.1.s3` | the issue a project's v1 is planned on is no rule of the loop |
 | `ar.rule.2.24.s1.c1` | a rule for offering the owner readings of a rule, which comes up in few issues |
 | `ar.rule.2.24.s1.c2` | a rule for offering the owner readings of a rule, which comes up in few issues |
@@ -384,6 +386,8 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | `ar.rule.8.6.s7.c1` | a final comment's word to commit is no longer needed: the finished review ends step 8 |
 | `ar.rule.8.6.s7.c2` | the loop no longer describes Claude Code's permission check, nor a yes asked again in chat |
 | `ar.rule.9.1.s5` | the loop no longer describes Claude Code's auto-mode check refusing a push; rule.push keeps that a push is made only when asked, and never forced |
+| `ar.rule.9.2.s1.c2` | one owner's preference, which another owner could want the other way |
+| `ar.rule.9.2.s1.c3` | one owner's preference, which another owner could want the other way |
 | `ar.step.0.paragraph.2.s1` | that the loop was taken whole from one project, which the opening no longer says |
 | `ar.step.0.paragraph.2.s2` | whose rules were kept where the two projects' disagreed |
 | `ar.step.a.background.1.s10` | it tells why one review in the measured timings took long, and goes with them |
@@ -495,3 +499,6 @@ A line the source no longer holds, kept with the decision it held at the pin it 
 | mm.step.7.heading.2@0f29450 | `ar.step.7`: heading | 0 | 0 | 0 | 0 | 1 |
 | mm.step.a.heading.2@0f29450 | `ar.step.a`: heading | 0 | 0 | 0 | 0 | 1 |
 | plugin/adapters/plandoc-claude-docs.md# | `ar.rule.a.4` | 4 | 0 | 0 | 0 | 0 |
+| plugin/formats/plan.md# | `mm.rule.2.6`; `mm.rule.2.7`; `mm.rule.4.3`; `mm.rule.5.1`; `ar.rule.2.6`; `ar.rule.2.7`; `ar.rule.4.3`; `ar.rule.5.1` | 0 | 12 | 0 | 0 | 11 |
+| plugin/formats/plan.md#Not in this issue | `mm.rule.2.7`; `ar.rule.2.7` | 0 | 1 | 0 | 0 | 1 |
+| plugin/formats/plan.md#Words this plan uses | `mm.rule.2.6`; `ar.rule.2.6` | 0 | 2 | 0 | 0 | 0 |

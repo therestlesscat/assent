@@ -4,11 +4,11 @@ How a plan is laid out in this project: in its doc, in the chat where it has no 
 
 - At the top: the issue's number and name, the date, and a line for each round that says what prompted it.
 - The parts come in this order, each under its heading. None is left out: one that does not apply keeps its heading, with a line that says why, such as "None: no stored data is touched." In the chat a part can be one line.
-- In its doc, each long part opens with a line in italics that says it in short.
+- In its doc, each long part opens with a line in italics, written with its part, that says it in short.
 - Posted on its issue, the title is `Plan: <what it does>` in place of the issue's number and name, the lines for the rounds and the lines in italics go, and Questions is named Decided.
 
 ## Words this plan uses
-A table, where the plan has more than a few terms that its reader may not know (`rule.plainwords`).
+A table, where the plan has more than a few terms that its reader may not know.
 
 ## What and why
 What goes wrong or is missing, each case, and what is to change.

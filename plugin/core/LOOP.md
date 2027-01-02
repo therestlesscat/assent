@@ -1,4 +1,4 @@
-<!-- assent core 0.32.5.194 -->
+<!-- assent core 0.32.6.195 -->
 # The loop: from an issue to a commit
 Every change goes through these steps, in this order. This file is what a session always holds: the steps, and the rules that hold at any moment. Each step's own rules are in `WORKFLOW.md`, beside this file, which no session loads. A number in a rule is a default: the local workflow may set another. The plan doc is a Claude Doc in Claude Code and a ChatGPT Page in Codex, which does what a rule says of a tab, a revision or an export by its own means.
 
@@ -33,7 +33,7 @@ Each of these is a rule of `WORKFLOW.md` in short; where the two differ, that fi
 - **rule.postfirst:** No code before the approved plan is posted on its issue, where it has one.
 - **rule.yesafter:** No commit before the owner's review of it has finished: a word to commit that comes before then waits for it.
 - **rule.push:** Push only when asked: never inferred from "commit", never forced.
-- **rule.release:** A release is the owner's, and is not proposed.
+- **rule.release:** A release is made only when the owner asks.
 - **rule.foundlater:** What is found later and changes the plan goes back to the owner before building goes on; with the owner away, it is listed at the end as a question.
 - **rule.scopewords:** The owner's scope words are taken as said. One that could cover more than the issue is asked first.
 - **rule.onereading:** Any other ask that can be read two ways is taken in one, and the reply says which.

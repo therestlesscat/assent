@@ -2,6 +2,18 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired`, `Removed` or `Background` first, then the key as the line's first link, or for `Removed`, whose key the core no longer defines, as code, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed`, `Retired` and `Removed` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.32.6.195
+
+One owner's preferences out of the core's rules.
+
+- Changed [rule.release](WORKFLOW.md#rule.release): a release is made only when the owner asks; that it is not proposed, and comes after the owner's own time using what it releases, is taken out, as one owner's preference: a project that wants it keeps it as a local rule. From assent#135.
+- Changed [rule.plainwords](WORKFLOW.md#rule.plainwords): the "Words this plan uses" table and the italic "In short:" line are taken out, as the plan's format holds them. From assent#135.
+- Changed [rule.headings](WORKFLOW.md#rule.headings): the list of a plan's usual headings is taken out, as the plan's format holds it. From assent#135.
+- Changed [rule.editinplace](WORKFLOW.md#rule.editinplace): the line under the byline that names each round is taken out, as the plan's format holds it; a round still names each question it drops. From assent#135.
+- Changed [rule.finaltab](WORKFLOW.md#rule.finaltab): the Final's Decided list and its lack of a rounds line are taken out, as the plan's format holds them. From assent#135.
+- Changed [setting.formats](WORKFLOW.md#setting.formats): where a project has no format file, the update command adds the plugin's own. From assent#135.
+- Changed [rule.planreview](WORKFLOW.md#rule.planreview): a write that only applies the owner's answers is named in the round's line, not a line under the byline, as the plan's format holds that line; the plan doc adapters say the same. From assent#135.
+
 ## 0.32.5.194
 
 Two more tests of what belongs in the core, and three rules for rare situations taken out.
