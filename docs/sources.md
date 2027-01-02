@@ -6,8 +6,8 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 
 | Source | Pin | Pieces | Kept | Reworded | Made general | Converted | Merged | Held for a project | Dropped | Pending |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| model-manager's WORKFLOW.md | `fd7fc15` | 1173 | 509 | 402 | 55 | 115 | 0 | 27 | 65 | 0 |
-| agent-review.nvim's WORKFLOW.md | `c8ca5af` | 737 | 129 | 109 | 52 | 6 | 361 | 33 | 47 | 0 |
+| model-manager's WORKFLOW.md | `fd7fc15` | 1173 | 502 | 402 | 55 | 115 | 0 | 27 | 72 | 0 |
+| agent-review.nvim's WORKFLOW.md | `c8ca5af` | 737 | 128 | 109 | 52 | 6 | 354 | 33 | 55 | 0 |
 
 ## The core
 
@@ -70,12 +70,10 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | [rule.waiveddoc](../plugin/core/WORKFLOW.md#rule.waiveddoc) | `mm.rule.2.21`; `ar.rule.2.21` | 7 | 1 | 0 | 0 | 5 |
 | [rule.livecheck](../plugin/core/WORKFLOW.md#rule.livecheck) | `mm.rule.2.22`; `ar.rule.2.22` | 6 | 1 | 3 | 0 | 4 |
 | [rule.foldcost](../plugin/core/WORKFLOW.md#rule.foldcost) | `mm.rule.2.23`; `ar.rule.2.23` | 7 | 2 | 0 | 0 | 5 |
-| [rule.tracereadings](../plugin/core/WORKFLOW.md#rule.tracereadings) | `mm.rule.2.24`; `ar.rule.2.24` | 4 | 0 | 0 | 0 | 4 |
 | [rule.wholesuite](../plugin/core/WORKFLOW.md#rule.wholesuite) | `ar.rule.2.25` | 2 | 0 | 0 | 0 | 0 |
 | [rule.scopewords](../plugin/core/WORKFLOW.md#rule.scopewords) | `mm.rule.2.25` | 3 | 1 | 0 | 0 | 0 |
 | [rule.limits](../plugin/core/WORKFLOW.md#rule.limits) | `mm.rule.2.26` | 2 | 1 | 0 | 0 | 0 |
 | [rule.leftout](../plugin/core/WORKFLOW.md#rule.leftout) | No source piece | 0 | 0 | 0 | 0 | 0 |
-| [rule.baseline](../plugin/core/WORKFLOW.md#rule.baseline) | `ar.rule.2.26` | 1 | 0 | 0 | 0 | 0 |
 | [rule.openquestions](../plugin/core/WORKFLOW.md#rule.openquestions) | `ar.rule.2.27` | 3 | 0 | 0 | 0 | 0 |
 | [rule.checksize](../plugin/core/WORKFLOW.md#rule.checksize) | `ar.rule.2.28` | 2 | 1 | 0 | 0 | 0 |
 | [rule.keys](../plugin/core/WORKFLOW.md#rule.keys) | written from #3's comment "Keys for rules and references" | 0 | 0 | 0 | 0 | 0 |
@@ -128,7 +126,6 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | [rule.roundcommits](../plugin/core/WORKFLOW.md#rule.roundcommits) | `mm.rule.5.10`; `ar.rule.5.10` | 2 | 0 | 0 | 0 | 1 |
 | [rule.secondcomment](../plugin/core/WORKFLOW.md#rule.secondcomment) | `mm.rule.5.11`; `ar.rule.5.11` | 4 | 1 | 0 | 0 | 4 |
 | [rule.away](../plugin/core/WORKFLOW.md#rule.away) | `mm.rule.5.12`; `ar.rule.5.12` | 6 | 1 | 1 | 1 | 7 |
-| [rule.agreedfirst](../plugin/core/WORKFLOW.md#rule.agreedfirst) | `mm.rule.5.13`; `ar.rule.5.13` | 3 | 0 | 0 | 0 | 3 |
 | [rule.livebefore](../plugin/core/WORKFLOW.md#rule.livebefore) | `mm.rule.5.14`; `ar.rule.5.14` | 1 | 0 | 3 | 0 | 0 |
 | [rule.notcovered](../plugin/core/WORKFLOW.md#rule.notcovered) | `mm.rule.5.15`; `ar.rule.5.15` | 5 | 0 | 0 | 0 | 4 |
 | [rule.ownercheck](../plugin/core/WORKFLOW.md#rule.ownercheck) | `mm.rule.5.17`; `ar.rule.5.17` | 8 | 1 | 2 | 0 | 7 |
@@ -339,10 +336,17 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | `mm.bg.a.1.b1.s7` | measured waits of agents run side by side, which depend on the model |
 | `mm.bg.a.1.b1.s9` | a path in the repository the case came from |
 | `mm.bg.a.6.p1.s1` | a note naming where a group of cases came from |
+| `mm.rule.2.24.s1.c1` | a rule for offering the owner readings of a rule, which comes up in few issues |
+| `mm.rule.2.24.s1.c2` | a rule for offering the owner readings of a rule, which comes up in few issues |
+| `mm.rule.2.24.s1.c3` | a rule for offering the owner readings of a rule, which comes up in few issues |
+| `mm.rule.2.24.s1.c4` | a rule for offering the owner readings of a rule, which comes up in few issues |
 | `mm.rule.3.2.s1.c1` | when a plan review is split |
 | `mm.rule.3.2.s1.c2` | that a split plan review is asked first |
 | `mm.rule.3.2.s2.c5` | what two halves of a split review share |
 | `mm.rule.5.3.s2` | no yes to post is asked, so a yes to build has no post to skip; rule.postfirst keeps its first sentence |
+| `mm.rule.5.13.s1.c1` | a rule for a question whether the issues found are finished, which comes up in few issues |
+| `mm.rule.5.13.s1.c2` | a rule for a question whether the issues found are finished, which comes up in few issues |
+| `mm.rule.5.13.s1.c3` | a rule for a question whether the issues found are finished, which comes up in few issues |
 | `mm.rule.6.7.s1.c2` | whose the global git identity is, is a fact about one machine and no rule of the loop |
 | `mm.rule.7.2.s1.c1` | when and how a build review is split |
 | `mm.rule.7.2.s1.c2` | when and how a build review is split |
@@ -354,10 +358,18 @@ A piece is a sentence of a source workflow, or a clause of a rule cut at a comma
 | `mm.rule.8.4.s1.c1` | a finished review now ends step 8, with or without comments; rule.finishnotyes keeps the review that ended without being finished |
 | `mm.rule.8.7.s1.c1` | no commit question is asked after the review: the finished review ends step 8 |
 | `ar.rule.1.1.s3` | the issue a project's v1 is planned on is no rule of the loop |
+| `ar.rule.2.24.s1.c1` | a rule for offering the owner readings of a rule, which comes up in few issues |
+| `ar.rule.2.24.s1.c2` | a rule for offering the owner readings of a rule, which comes up in few issues |
+| `ar.rule.2.24.s1.c3` | a rule for offering the owner readings of a rule, which comes up in few issues |
+| `ar.rule.2.24.s1.c4` | a rule for offering the owner readings of a rule, which comes up in few issues |
+| `ar.rule.2.26.s1` | a rule for timing code before and after a change, which comes up in few issues |
 | `ar.rule.3.2.s1.c1` | when a plan review is split |
 | `ar.rule.3.2.s1.c2` | that a split plan review is asked first |
 | `ar.rule.3.2.s2.c5` | what two halves of a split review share |
 | `ar.rule.5.3.s2` | merged into mm.rule.5.3.s2, which #34 drops: no yes to post is asked |
+| `ar.rule.5.13.s1.c1` | a rule for a question whether the issues found are finished, which comes up in few issues |
+| `ar.rule.5.13.s1.c2` | a rule for a question whether the issues found are finished, which comes up in few issues |
+| `ar.rule.5.13.s1.c3` | a rule for a question whether the issues found are finished, which comes up in few issues |
 | `ar.rule.6.7.s1.c2` | whose the global git identity is, is a fact about one machine and no rule of the loop |
 | `ar.rule.7.2.s1.c1` | when and how a build review is split |
 | `ar.rule.7.2.s1.c2` | when and how a build review is split |

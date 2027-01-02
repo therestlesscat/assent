@@ -2,6 +2,16 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired`, `Removed` or `Background` first, then the key as the line's first link, or for `Removed`, whose key the core no longer defines, as code, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed`, `Retired` and `Removed` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.32.5.194
+
+Two more tests of what belongs in the core, and three rules for rare situations taken out.
+
+- Changed [rule.corefit](WORKFLOW.md#rule.corefit): a rule holds for any owner, as a lesson drawn from one owner's preference is the project's own, and its part for the core, where it has one, is how the agent asks; and it is needed often, as a rule for a rare situation is the project's own unless missing it loses or damages what the owner or a user holds, or makes public what should stay private; their cases are added to step 9, After the last commit. From assent#134 and assent#135.
+- Removed `rule.baseline`: timing code before and after a change comes up in few issues, and is the project's own. From assent#134.
+- Removed `rule.tracereadings`: tracing the readings of a rule before offering them comes up in few issues, and is the project's own. From assent#134.
+- Removed `rule.agreedfirst`: a question whether the issues found are finished comes up in few issues, and is the project's own. From assent#134.
+- Changed [rule.livebefore](WORKFLOW.md#rule.livebefore): a time compared before and after is taken from the old code and the new in turn, in its own words, as `rule.baseline` is removed. From assent#134.
+
 ## 0.32.4.193
 
 A key taken out of the core is deleted, not retired; the ten entries the core held as retired are deleted.
