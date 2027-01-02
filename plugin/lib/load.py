@@ -480,8 +480,8 @@ def update_check(room):
     lines, used = [], len(head) + 20
     for i, line in enumerate(found):
         more = len(found) - i - 1
-        tail = (f"\n- and {len(found) - i} more local rules name keys this core touched, or rules it removed; the changelog's "
-                f"lines newer than {header} name them.")
+        tail = (f"\n- and {len(found) - i} more: local rules that name keys this core touched, or rules it removed; the "
+                f"changelog's lines newer than {header} name them.")
         if used + len(line) + 1 + (len(tail) if more else 0) > room:
             lines.append(tail.lstrip("\n"))
             break

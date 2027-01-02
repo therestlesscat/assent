@@ -1724,8 +1724,8 @@ class UpdateCheck(unittest.TestCase):
         self.assertLess(len(out), 10000)
         got = self.listed()
         self.assertGreater(len(got), 3)
-        self.assertEqual(got[-1], f"- and {25 - (len(got) - 2)} more local rules name keys this core touched, or rules "
-                                  "it removed; the changelog's lines newer than 0.1.0 name them.")
+        self.assertEqual(got[-1], f"- and {25 - (len(got) - 2)} more: local rules that name keys this core touched, or "
+                                  "rules it removed; the changelog's lines newer than 0.1.0 name them.")
         self.assertEqual(got[1], "- localrule.100.many names " + "; ".join(f"rule.{'k' * 60}{n}, changed in 0.2.0"
                                                                          for n in range(20)) + ".")
 

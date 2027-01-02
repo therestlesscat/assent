@@ -2,6 +2,13 @@
 
 From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired`, `Removed` or `Background` first, then the key as the line's first link, or for `Removed`, whose key the core no longer defines, as code, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed`, `Retired` and `Removed` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
 
+## 0.32.7.196
+
+Two lessons of taking rules out of the core; the plan doc adapters say a line for each round.
+
+- Changed [rule.savereport](WORKFLOW.md#rule.savereport): the message that tells the owner a report came back stops nothing: in the same turn the findings are sorted and worked on, and one that is the owner's to decide is put to them as its step says; its case is added to step A, Agents in the loop. From assent#134.
+- Changed [rule.onebuildreview](WORKFLOW.md#rule.onebuildreview): the state a build review read is kept as a file in the work folder before a fix is made, as the ask gives the lines changed after it; its case is added to step 7, Build review. From assent#134.
+
 ## 0.32.6.195
 
 One owner's preferences out of the core's rules.
