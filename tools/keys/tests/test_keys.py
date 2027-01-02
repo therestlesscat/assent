@@ -99,23 +99,76 @@ class Failures(unittest.TestCase):
     def test_4_a_key_defined_before_is_gone(self):
         before = check.keys_in(None)
         before.update({d.key: d for d in check.definitions("WORKFLOW.md", CORE + '- <a id="rule.old"></a>**rule.old:** Gone.\n')})
-        self.assertIn("rule.old, defined before, is no longer defined: retire it in place", found(GOOD, before))
-        self.assertNotIn("rule.gauge, defined before, is no longer defined: retire it in place", found(GOOD, before))
+        self.assertIn("rule.old, defined before, is no longer defined: a key taken out of the core is the first key of a Removed line of CHANGES.md, as code", found(GOOD, before))
+        self.assertNotIn("rule.gauge, defined before, is no longer defined: a key taken out of the core is the first key of a Removed line of CHANGES.md, as code", found(GOOD, before))
 
     def test_4_a_core_setting_or_adapter_gone_still_fails(self):
-        # #39: only a local rule may be deleted; a setting or adapter of the core is retired in place.
+        # #39: a local rule may be deleted; a setting or adapter of the core that goes is named by a Removed line (#134).
         gone = '- <a id="setting.old"></a>**setting.old:** Gone.\n- <a id="adapter.old"></a>**adapter.old:** Gone.\n'
         before = check.keys_in(None)
         before.update({d.key: d for d in check.definitions("WORKFLOW.md", CORE + gone)})
         for key in ("setting.old", "adapter.old"):
-            self.assertIn(f"{key}, defined before, is no longer defined: retire it in place", found(GOOD, before))
+            self.assertIn(f"{key}, defined before, is no longer defined: a key taken out of the core is the first key of a Removed line of CHANGES.md, as code", found(GOOD, before))
+
+    REMOVED = "# Changes\n\n## 0.2.0\n\n- Removed `rule.old`: gone. From assent#1.\n\n## 0.1.0\n\n- Added [rule.old](WORKFLOW.md#rule.old): new.\n"
+
+    def test_4_a_key_a_removed_line_names_may_go(self):
+        # #134: a key taken out of the core is deleted; a Removed line of the changelog names it, the key as code.
+        before = check.keys_in(None)
+        before.update({d.key: d for d in check.definitions("WORKFLOW.md", CORE + '- <a id="rule.old"></a>**rule.old:** Gone.\n')})
+        self.assertEqual(found(dict(GOOD, **{"CHANGES.md": self.REMOVED}), before), [])
+        self.assertIn("rule.old, defined before, is no longer defined: a key taken out of the core is the first key of a "
+                      "Removed line of CHANGES.md, as code", found(dict(GOOD, **{"CHANGES.md": "# Changes\n"}), before))
+
+    def test_3_a_removed_key_is_named_as_code_and_linked_only_in_the_history(self):
+        # #134: the changelog's older lines and the backgrounds keep their links; any other file names it as code.
+        bg = "- **[rule.old](WORKFLOW.md#rule.old): a case.** It stays, as `rule.old` was.\n"
+        texts = dict(GOOD, **{"CHANGES.md": self.REMOVED, "WORKFLOW-BACKGROUND.md": bg,
+                              ".assent/WORKFLOW.md": LOCAL + "- As `rule.old` said.\n"})
+        self.assertEqual(found(texts), [])
+        texts[".assent/WORKFLOW.md"] = LOCAL + "- As [rule.old](../WORKFLOW.md#rule.old) said.\n"
+        self.assertEqual(found(texts), ["rule.old was removed from the core, as a Removed line of CHANGES.md says: name it "
+                                        "as code, `rule.old`, not as a link"])
+        texts[".assent/WORKFLOW.md"] = LOCAL + "- As `rule.older` said.\n"
+        self.assertEqual(found(texts), ["rule.older is not defined in anywhere"])
+        texts[".assent/WORKFLOW.md"] = LOCAL
+        texts[".assent/WORKFLOW-BACKGROUND.md"] = "- **[localrule.1.mat](WORKFLOW.md#localrule.1.mat): a case.** As [rule.old](../WORKFLOW.md#rule.old) was.\n"
+        self.assertEqual(found(texts), [])  # a project's own backgrounds keep the core's history too
+
+    def test_3_a_rule_of_the_core_names_no_removed_key(self):
+        # #134: LOOP.md says a search of WORKFLOW.md for a key finds it, so the core's own rules name no removed key.
+        rule = '- <a id="rule.new"></a>**rule.new:** As `rule.old` said.\n'
+        texts = dict(GOOD, **{"CHANGES.md": self.REMOVED, "WORKFLOW.md": CORE + rule})
+        self.assertEqual(found(texts), ["rule.old was removed from the core, as a Removed line of CHANGES.md says: a rule "
+                                        "of the core names it nowhere"])
+        texts = dict(GOOD, **{"CHANGES.md": self.REMOVED, "LOOP.md": "- **rule.gauge:** as `rule.old` said.\n"})
+        self.assertEqual(found(texts), ["rule.old was removed from the core, as a Removed line of CHANGES.md says: a rule "
+                                        "of the core names it nowhere"])
+
+    def test_2_a_removed_key_given_again_fails(self):
+        # #134: a key is never reused, so a key a Removed line names is defined nowhere: a rule's, a setting's.
+        for key in ("rule.gauge", "setting.benchmat"):
+            with self.subTest(key=key):
+                log = f"# Changes\n\n## 0.2.0\n\n- Removed `{key}`: gone. From assent#1.\n"
+                self.assertEqual(found(dict(GOOD, **{"CHANGES.md": log})), [
+                    f"{key} was removed from the core, as a Removed line of CHANGES.md says: a key is never given again"])
+
+    def test_2_a_removed_line_in_fenced_code_removes_nothing(self):
+        # #134: an example in a fence is not read, as the start hook reads none either.
+        log = "# Changes\n\n## 0.2.0\n\n```markdown\n- Removed `rule.gauge`: an example.\n```\n"
+        self.assertEqual(found(dict(GOOD, **{"CHANGES.md": log})), [])
+
+    def test_2_a_removed_line_outside_a_changelog_removes_nothing(self):
+        # #134: only a changelog's Removed line takes a key out; the same words in a local workflow are its own text.
+        texts = dict(GOOD, **{".assent/WORKFLOW.md": LOCAL + "- Removed `rule.gauge`: not here.\n"})
+        self.assertEqual(found(texts), [])
 
     def test_4_a_local_rule_deleted_from_one_file_while_another_file_holds_its_key_passes(self):
-        # #39: a local rule may be deleted, its key with it; a core key that goes still fails (above).
+        # #39: a local rule may be deleted, its key with it; a core key that goes with no Removed line still fails (above).
         draft = '- <a id="localrule.1.mat"></a>**localrule.1.mat:** A draft of its own.\n'
         both = dict(GOOD, **{"drafts/project/WORKFLOW.md": draft})
         before = {check.identity(d): d for p, t in both.items() for d in check.definitions(p, t)}
-        self.assertNotIn("localrule.1.mat, defined before, is no longer defined: retire it in place",
+        self.assertNotIn("localrule.1.mat, defined before, is no longer defined",
                          found(dict(GOOD, **{"drafts/project/WORKFLOW.md": "# A draft\n"}), before))
 
     def test_5_a_key_of_the_wrong_form(self):
@@ -238,7 +291,7 @@ class Backgrounds(unittest.TestCase):
         before = {check.identity(d): d for path, text in before_texts.items() for d in check.definitions(path, text)}
         after = dict(before_texts, **{".assent/WORKFLOW-BACKGROUND.md": "# Local backgrounds\n\n## 1. Start\n"})
         self.assertIn((".assent/WORKFLOW-BACKGROUND.md", 3,
-                       "background.start, defined before, is no longer defined: retire it in place"),
+                       "background.start, defined before, is no longer defined: a backgrounds file keeps each step's anchor"),
                       check.failures(after, before))
 
     def test_a_pointers_label_names_its_sections_step(self):
@@ -296,7 +349,8 @@ class Backgrounds(unittest.TestCase):
         # 27b gave 101 rules a pointer; #33's new rules, each learned from a case, have one too: 3 in 33c, 5 in 33d; 33e's rule.messagefile, and rule.breaks with its first case; 33f's two, and rule.offlinecopy with its first; rule.cuttrees with its first, from #33's learnings; rule.keys with its first (#39); core 0.13.0's three, rule.failingcheck, rule.replacecheck and rule.movesearch (#45, #51, #55); core 0.25.0's three, rule.askconflict, rule.leftout and rule.probecontrol (#86, #71 and #87, #66); core 0.27.0's three, rule.offerissue, rule.checkatentry and rule.coreupdate with its first (#89, #91, #99).
         # and core 0.28.0.164's rule.visiblechange (#102), and core 0.31.0.186's rule.fastissue; core 0.32.2.191's
         # rule.groupreviews and rule.runclaim with their first cases (#133).
-        self.assertEqual(sum(1 for line in texts["plugin/core/WORKFLOW.md"].split("\n") if " Background: [step " in line), 134)
+        # #134 deletes the seven retired rules that kept one.
+        self.assertEqual(sum(1 for line in texts["plugin/core/WORKFLOW.md"].split("\n") if " Background: [step " in line), 127)
         # 27d: this repository's own local rules point at its own local backgrounds, "The loop" among them; #32's
         # learnings add two, and #34's one; #39 deletes two; the learnings after core 0.13.0 add one,
         # those of 2026-12-16 two, those after #67 one, and those after #83 one; #88 adds localrule.57.proposalbatch;
@@ -510,15 +564,22 @@ class Changelog(unittest.TestCase):
         got = self.broken("- Background [rule.drybench](WORKFLOW.md#rule.drybench)", "- Background [localrule.1.mat](WORKFLOW.md#localrule.1.mat)")
         self.assertEqual([n for n, _ in got], [8])
 
+    def test_a_removed_line_names_its_key_as_code(self):
+        # #134: the core no longer defines a removed key, so its line names it as code, right after the word.
+        self.assertEqual(self.broken("- Retired [rule.gauge](WORKFLOW.md#rule.gauge): read", "- Removed `rule.gauge`: read"), [])
+        got = self.broken("- Retired [rule.gauge](WORKFLOW.md#rule.gauge): read", "- Removed [rule.gauge](WORKFLOW.md#rule.gauge): read")
+        self.assertEqual(got, [(7, "a Removed line under 0.3.0 has no rule., setting. or adapter. key as code right after "
+                                   "the word, written Removed `key`")])
+
     def test_a_newer_version_with_no_line_fails(self):
         got = self.broken("Added [setting.benchmat](WORKFLOW.md#setting.benchmat): the mat. From assent#5.", "The mat was added.")
-        self.assertEqual(got, [(10, "version 0.2.0 has no Added, Changed, Retired or Background line")])
+        self.assertEqual(got, [(10, "version 0.2.0 has no Added, Changed, Retired, Removed or Background line")])
 
     def test_a_heading_that_is_no_version_ends_the_version_above(self):
         got = check.changelog_failures(CHANGES.replace("```markdown", "## Notes\n\nChanged nothing.\n\n```markdown"))
         self.assertEqual(got, [])
         got = check.changelog_failures("# Changes\n\n## 0.2.0\n\n## Notes\n\n- Changed the wording.\n")
-        self.assertEqual(got, [(3, "version 0.2.0 has no Added, Changed, Retired or Background line")])
+        self.assertEqual(got, [(3, "version 0.2.0 has no Added, Changed, Retired, Removed or Background line")])
 
     def test_version_0_1_0_and_its_short_spelling_are_free_text(self):
         self.assertEqual(check.changelog_failures(CHANGES.replace("## 0.1.0 (unreleased)", "## 0.1")), [])
@@ -557,7 +618,7 @@ class Unlogged(unittest.TestCase):
         log = self.LOG.replace("From assent#1.", "From assent#1.\n- Background [rule.two](WORKFLOW.md#rule.two): a case.")
         got = check.unlogged(self.NOW.replace("Two.", "Two, too." + self.POINTED), log, self.BASE)
         self.assertEqual(len(got), 1)
-        self.assertIn("rule.two's words changed in the core, and no Added, Changed or Retired line under 0.2.0 has it as its first key", got[0][2])
+        self.assertIn("rule.two's words changed in the core, and no Added, Changed, Retired or Removed line under 0.2.0 has it as its first key", got[0][2])
 
     def test_changed_words_named_only_after_another_key_fail(self):
         # The update check reads a line's first key alone (load.changed_keys).
@@ -592,6 +653,14 @@ class Unlogged(unittest.TestCase):
         got = [w for _, _, w in check.unlogged(now, self.LOG, self.BASE)]
         self.assertEqual(sorted(got), ["rule.three changed in the core, and no line under 0.2.0 names it",
                                        "rule.two changed in the core, and no line under 0.2.0 names it"])
+
+    def test_a_removed_rule_counts(self):
+        # #134: a rule taken out of the core is the first key, as code, of a Removed line.
+        now = self.NOW.replace("- <a id=\"rule.two\"></a>**rule.two:** Two.\n", "")
+        self.assertEqual(check.unlogged(now, self.LOG.replace("From assent#1.", "From assent#1.\n- Removed `rule.two`: gone."), self.BASE), [])
+        got = check.unlogged(now, self.LOG.replace("From assent#1.", "From assent#1.\n- Background `rule.two`: gone."), self.BASE)
+        self.assertEqual([w for _, _, w in got], ["rule.two's words changed in the core, and no Added, Changed, Retired or "
+                                                  "Removed line under 0.2.0 has it as its first key, which is all a session's start reads"])
 
     def test_a_tree_several_versions_on_reads_each_newer_section(self):
         now = self.NOW.replace("0.2.0", "0.3.0").replace("Two.", "Two, too.")

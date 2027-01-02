@@ -15,15 +15,18 @@ line, when:
     3. a reference does not reach a definition: a link #<key> in the same file, a link <path>#<key>
        in the file that path names, relative to the linking file, or a key written as a code span of
        its own anywhere in those files. Links inside code spans, links to other sites and keys
-       written with placeholders (`rule.<name>`) are not references;
+       written with placeholders (`rule.<name>`) are not references. A key a `Removed` line of CHANGES.md
+       names (#134) is defined nowhere: it may be written as code anywhere, and linked only in CHANGES.md
+       and the backgrounds, which keep the core's history; defined again, it fails;
     4. a key other than a local rule's, defined in the tree compared with - HEAD, or a commit's first
-       parent - is no longer defined: a core rule is retired in place, so its key is never used again;
-       a local rule may be deleted (#39);
+       parent - is no longer defined, and no `Removed` line of CHANGES.md names it: a key taken out of
+       the core is deleted, and never used again (#134); a local rule may be deleted (#39);
     5. a key's form is wrong: lower-case parts joined by dots, its name with no dots or hyphens;
     6. a local rule's number is used twice in one file;
     7. CHANGES.md breaks its line form (#5): under a version after 0.1.0, a line that starts with
        Added, Changed, Retired or Background, bare or as a bullet, has no rule., setting. or adapter.
-       key as its first link, or the version has no such line at all. Only such lines are read: a
+       key as its first link, a line that starts with Removed has none as code right after the word
+       (#134), or the version has no such line at all. Only such lines are read: a
        paragraph above them stays free text. The session-start update check reads these lines.
     8. a backgrounds file (#27) breaks its form: a background. anchor is not alone on its line above
        a step heading, or the file defines a rule., setting. or adapter. key;
@@ -32,10 +35,10 @@ line, when:
        or bullet titles name the rule, or a rule those sections back has no pointer;
    10. a rule, setting or adapter whose line in WORKFLOW.md was added, changed or taken out since the
        tree compared with is not the first key, as a link, of an Added, Changed or Retired line of
-       CHANGES.md under the core's version, or that version is not raised (#33). A line whose only
+       CHANGES.md under the core's version, or, for one taken out, as code, of a Removed line, or that version is not raised (#33). A line whose only
        change is its closing pointer may instead be named, as a link or a code span, anywhere in any
        of those lines or a Background line: the session-start update check reads only the first key
-       of each Added, Changed and Retired line;
+       of each Added, Changed, Retired and Removed line;
    11. LOOP.md, the part of the core every session loads, and WORKFLOW.md disagree, or LOOP.md is over
        its size limit (#94, loop_failures).
 
@@ -59,7 +62,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "plugin", "lib"))
 from reader import Tree  # noqa: E402
 from keycheck import (  # noqa: E402, F401
-    PREFIX, DEFINITION, ANCHOR, LINK, SPAN, KEY, FENCE, FORM, GLOBAL, URL,
+    PREFIX, DEFINITION, ANCHOR, LINK, SPAN, KEY, FENCE, FORM, GLOBAL, URL, REMOVED,
     Definition, Reference, lines, identity, definitions, references, resolve, failures,
     backed, pointer_failures, POINTER,
 )
@@ -89,7 +92,7 @@ STEP_ROW = re.compile(r"^\| \[(loop\.[a-z]+)\]\([^)]*\) \| [^|\s][^|]* \| [^|\s]
 SECTION = re.compile(r'^(?:<a id="([^"]*)"></a>\n)?## (?!The loop$)((?:\w+\. )?(?:(loop\.[a-z]+) - )?.+)$', re.M)
 SECTION_LINK = re.compile(r"\[(loop\.[a-z]+)\]\(WORKFLOW\.md#\1\)")
 HEADING = re.compile(r"^## ([0-9]+(?:\.[0-9]+)*)\b")
-CHANGE = re.compile(r"^(?:- )?(Added|Changed|Retired|Background)\b")
+CHANGE = re.compile(r"^(?:- )?(Added|Changed|Retired|Removed|Background)\b")
 FIRST_LINK = re.compile(r"^(?:- )?(?:Added|Changed|Retired|Background) \[((?:rule|setting|adapter)\.[a-z0-9.]+)\]\([^)]*#\1\)")
 
 
@@ -105,7 +108,7 @@ def changelog_failures(text):
 
     def close():
         if version and lines_seen == 0:
-            out.append((start, f"version {version} has no Added, Changed, Retired or Background line"))
+            out.append((start, f"version {version} has no Added, Changed, Retired, Removed or Background line"))
 
     for n, line in enumerate(text.split("\n"), 1):
         line = line.rstrip("\r")
@@ -123,7 +126,11 @@ def changelog_failures(text):
             continue
         if version and CHANGE.match(line):
             lines_seen += 1
-            if not FIRST_LINK.match(line):
+            if CHANGE.match(line).group(1) == "Removed":
+                if not REMOVED.match(line):
+                    out.append((n, f"a Removed line under {version} has no rule., setting. or adapter. key as code "
+                                   "right after the word, written Removed `key`"))
+            elif not FIRST_LINK.match(line):
                 out.append((n, f"a {CHANGE.match(line).group(1)} line under {version} has no rule., setting. or "
                                "adapter. key as its first link, written [key](WORKFLOW.md#key)"))
     close()
@@ -171,7 +178,7 @@ NAMED = re.compile(r"\[((?:rule|setting|adapter)\.[a-z0-9.]+)\]\(|`((?:rule|sett
 def unlogged(core, changes, base_core):
     """[(file, line, what)] (#33): each rule, setting or adapter whose line in the core was added,
     changed or taken out since `base_core` is the first key of an Added, Changed or Retired line of
-    CHANGES.md under the core's version, which is raised. A line whose only change is its closing
+    CHANGES.md under the core's version, which is raised, or, taken out, of a Removed line, as code (#134). A line whose only change is its closing
     pointer may be named anywhere in such a line or a Background line, as a link or a code span: a
     pointer changes nothing a rule says, and the update check reads only those lines' first keys."""
     if base_core is None:
@@ -202,7 +209,7 @@ def unlogged(core, changes, base_core):
         elif inside and CHANGE.match(line):
             keys = {a or b for a, b in NAMED.findall(line)}
             named |= keys
-            first = FIRST_LINK.match(line)
+            first = FIRST_LINK.match(line) or REMOVED.match(line)
             if first and CHANGE.match(line).group(1) != "Background":
                 listed.add(first.group(1))  # the update check reads a line's first key alone (load.changed_keys)
     out = []
@@ -210,7 +217,7 @@ def unlogged(core, changes, base_core):
         if k not in named:
             out.append((CHANGELOG, 1, f"{k} changed in the core, and no line under {version.group(1)} names it"))
         elif k in said and k not in listed:
-            out.append((CHANGELOG, 1, f"{k}'s words changed in the core, and no Added, Changed or Retired line "
+            out.append((CHANGELOG, 1, f"{k}'s words changed in the core, and no Added, Changed, Retired or Removed line "
                                       f"under {version.group(1)} has it as its first key, which is all a session's "
                                       "start reads"))
     return out

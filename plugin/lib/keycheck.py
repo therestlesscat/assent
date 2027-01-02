@@ -20,6 +20,11 @@ FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 FORM = re.compile(r"^(?:(?:rule|setting|adapter|background)\.[a-z0-9]+|localrule\.(\d+)\.[a-z0-9]+)$")
 GLOBAL = ("rule.", "setting.", "adapter.")
 URL = re.compile(r"^[a-z][a-z0-9+.-]*:")
+# A key taken out of the core (#134) is deleted, and named by a `Removed` line of the changelog, the key as code.
+REMOVED = re.compile(r"^(?:- )?Removed `((?:rule|setting|adapter)\.[a-z0-9.]+)`")
+CHANGELOG = "CHANGES.md"
+# The files that keep the core's history, where an older line may still link a removed key.
+HISTORY = (CHANGELOG, BACKGROUNDS)
 
 Definition = namedtuple("Definition", "key bold path line")
 Reference = namedtuple("Reference", "key target path line")
@@ -90,10 +95,22 @@ def resolve(ref, defs):
     return defs.get(path, {}).get(ref.key)
 
 
+def removed(texts):
+    """{key: the folder of its changelog} of the keys a changelog among `texts` names first in a `Removed` line (#134):
+    taken out of the core, and never given again. A line in fenced code is an example, and names none."""
+    return {m.group(1): posixpath.dirname(path) for path, text in texts.items() if posixpath.basename(path) == CHANGELOG
+            for _, line in lines(text) for m in [REMOVED.match(line)] if m}
+
+
+CORE_FILES = ("WORKFLOW.md", "LOOP.md")  # beside the changelog: the core's own rules, which name no removed key
+
+
 def failures(texts, before):
     """[(path, line, what)] for `texts` ({path: text}), against the keys defined `before`
-    ({identity: Definition}, as keys_in gives them)."""
-    out, defs, seen = [], {}, {}
+    ({identity: Definition}, as keys_in gives them). A key a `Removed` line names (#134) is defined nowhere: the core's
+    own rules, beside that changelog, name it nowhere; any other file names it as code, and links it only where it keeps
+    the core's history, in a changelog or a backgrounds file."""
+    out, defs, seen, gone = [], {}, {}, removed(texts)
     for path, text in texts.items():
         mine, numbers = {}, {}
         for d in definitions(path, text):
@@ -116,6 +133,9 @@ def failures(texts, before):
                 if n in numbers and numbers[n] != d.key:
                     out.append((path, d.line, f"local rule number {n} used twice: {numbers[n]} and {d.key}"))
                 numbers.setdefault(n, d.key)
+            if d.key in gone:
+                out.append((path, d.line, f"{d.key} was removed from the core, as a Removed line of {CHANGELOG} says: "
+                                          "a key is never given again"))
             if d.key in mine:
                 out.append((path, d.line, f"{d.key} defined twice in this file (line {mine[d.key].line})"))
             elif d.key.startswith(GLOBAL) and d.key in seen:
@@ -126,12 +146,23 @@ def failures(texts, before):
         defs[path] = mine
     for path, text in texts.items():
         for r in references(path, text):
-            if resolve(r, defs) is None:
-                where = "anywhere" if r.target is None else (r.target or "this file")
-                out.append((path, r.line, f"{r.key} is not defined in {where}"))
+            if resolve(r, defs) is not None:
+                continue
+            if r.key in gone:
+                if posixpath.basename(path) in CORE_FILES and posixpath.dirname(path) == gone[r.key]:
+                    out.append((path, r.line, f"{r.key} was removed from the core, as a Removed line of {CHANGELOG} "
+                                              "says: a rule of the core names it nowhere"))
+                elif r.target is not None and posixpath.basename(path) not in HISTORY:
+                    out.append((path, r.line, f"{r.key} was removed from the core, as a Removed line of {CHANGELOG} "
+                                              f"says: name it as code, `{r.key}`, not as a link"))
+                continue
+            where = "anywhere" if r.target is None else (r.target or "this file")
+            out.append((path, r.line, f"{r.key} is not defined in {where}"))
     for ident, d in sorted(before.items(), key=lambda kv: (kv[1].path, kv[1].line)):
-        if ident not in seen and not d.key.startswith("localrule."):  # a local rule may be deleted (#39)
-            out.append((d.path, d.line, f"{d.key}, defined before, is no longer defined: retire it in place"))
+        if ident not in seen and not d.key.startswith("localrule.") and d.key not in gone:  # a local rule may be deleted (#39)
+            why = (f"a key taken out of the core is the first key of a Removed line of {CHANGELOG}, as code"
+                   if d.key.startswith(GLOBAL) else "a backgrounds file keeps each step's anchor")
+            out.append((d.path, d.line, f"{d.key}, defined before, is no longer defined: {why}"))
     return sorted(out)
 
 

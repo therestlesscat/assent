@@ -1,6 +1,23 @@
 # Changes
 
-From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired` or `Background` first, then the key as the line's first link, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed` and `Retired` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
+From 0.2.0 on, a version's section has one line for each rule, setting or adapter it touches: `Added`, `Changed`, `Retired`, `Removed` or `Background` first, then the key as the line's first link, or for `Removed`, whose key the core no longer defines, as code, then what changed and the issue it came from, as `assent#N`. A session's start reads the `Added`, `Changed`, `Retired` and `Removed` lines newer than a project's local workflow, and lists the local rules that name their keys ([rule.coreupdate](WORKFLOW.md#rule.coreupdate)). `Background` is for a change to a rule's background, to its closing pointer, or to text no rule holds, such as this opening: it lists nothing. A change to a rule's own words, even one that asks nothing new, is a `Changed` line with the rule as its first key, so that the update check lists the local rules that name it. A `Background` line may name every rule of one step, when a change touches them all alike, as a move of a step's backgrounds does.
+
+## 0.32.4.193
+
+A key taken out of the core is deleted, not retired; the ten entries the core held as retired are deleted.
+
+- Changed [rule.keys](WORKFLOW.md#rule.keys): a removed rule, setting or adapter of the core is deleted, not kept as a retired entry, and a text that still names it names it as code, but a changelog or a backgrounds file. From assent#134.
+- Changed [rule.coreupdate](WORKFLOW.md#rule.coreupdate): a rule the newer core removed that no local rule names is named to the owner too, and a local rule kept or reworded names a removed key as code; the update command runs the key check before it prepares its commit. From assent#134.
+- Removed `rule.labels`: retired in core 0.20.0.119: an issue's labels are the project's own; its entry is deleted. From assent#134.
+- Removed `rule.outsidepr`: retired in core 0.17.0.116: how an outside pull request is taken in is the project's own; its entry is deleted. From assent#134.
+- Removed `rule.splitreview`: retired in core 0.29.0.182: a review has an agent for each of its roles and is not split; its entry is deleted. From assent#134.
+- Removed `rule.factual`: retired in core 0.20.0.119: the tone of public comments is the project's own; its entry is deleted. From assent#134.
+- Removed `rule.version`: retired in core 0.18.0.117: a commit's version is the project's own; its entry is deleted. From assent#134.
+- Removed `rule.noattribution`: retired in core 0.17.0.116: whether a commit carries an attribution is the project's own; its entry is deleted. From assent#134.
+- Removed `rule.splitbuild`: retired in core 0.29.0.182: a review has an agent for each of its roles and is not split; its entry is deleted. From assent#134.
+- Removed `setting.labels`: retired in core 0.20.0.119: labels are the project's own; its entry is deleted. From assent#134.
+- Removed `setting.gates`: retired in core 0.9.0: the plugin installs no guard; its entry is deleted. From assent#134.
+- Removed `setting.versioning`: retired in core 0.18.0.117: versioning is the project's own; its entry is deleted. From assent#134.
 
 ## 0.32.3.192
 

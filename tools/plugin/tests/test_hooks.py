@@ -1443,7 +1443,7 @@ for _name in [n for n in vars(Replace) if n.startswith("test_") and n not in var
 
 class UpdateCheck(unittest.TestCase):
     """#5, part 3: at a session's start, the local rules a core newer than the local workflow's `Core:` line
-    may have made stale, read from the changelog's Added, Changed and Retired lines. Each case runs the hook
+    may have made stale, read from the changelog's Added, Changed, Retired and Removed lines. Each case runs the hook
     from a throwaway plugin folder, as Replace does, in Claude Code unless it says Codex."""
 
     LOG = ("# Changes\n\nFrom 0.2.0 on, lines name their key first; rule.wording is free text here.\n\n"
@@ -1573,6 +1573,55 @@ class UpdateCheck(unittest.TestCase):
         self.project(core="0.3.0", header="0.2.0", log=log, rules=rules)
         self.assertIn("- localrule.4.oneline names rule.learnings, changed in 0.3.0.", self.listed())
 
+    def test_a_rule_naming_a_removed_key_is_listed(self):
+        # #134: a key taken out of the core is named by a Removed line, as code, and read like the others.
+        log = self.LOG.replace("## 0.2.0", "## 0.3.0\n\n- Removed `rule.push`: gone. From assent#20.\n\n## 0.2.0", 1)
+        self.project(core="0.3.0", log=log)
+        self.assertIn("- localrule.5.pushed names rule.push, removed in 0.3.0.", self.listed())
+        self.assertIn("- localrule.5.pushed names rule.push, removed in 0.3.0.", self.listed(codex=True))
+
+    def test_a_removed_rule_no_local_rule_names_is_named_but_one_retired_by_the_core_line(self):
+        # #134: the note names a rule the core removed though no local rule names it, with nothing for the owner to
+        # settle but to hear of it; not one the core had retired already by the local workflow's Core: line.
+        log = self.LOG.replace("## 0.2.0", "## 0.3.0\n\n- Removed `rule.gone`: taken out. From assent#20.\n"
+                               "- Removed `rule.old`: retired in core 0.1.0: long ago. From assent#20.\n\n## 0.2.0", 1)
+        self.project(core="0.3.0", log=log)
+        for codex in (False, True):
+            got = self.listed(codex=codex)
+            self.assertIn("- rule.gone, removed in 0.3.0: no local rule names it.", got)
+            self.assertNotIn("rule.old", "\n".join(got))
+            self.assertIn("Also name to the owner each rule below that the core removed and no local rule names", got[0])
+        self.project(core="0.3.0", log=log, rules=self.RULES.replace("Changes `rule.push`", "Changes `rule.push` and `rule.gone`"))
+        self.assertNotIn("- rule.gone, removed", "\n".join(self.listed()))
+        self.assertIn("- localrule.5.pushed names rule.gone, removed in 0.3.0.", self.listed())
+
+    def test_a_removed_rule_named_outside_a_local_rule_is_named_by_its_line(self):
+        # #134: the update's key check reads every line of the local workflow, so the note names the line that names a
+        # removed key outside a local rule it lists - a paragraph, a retired local rule - and never calls it unnamed.
+        log = self.LOG.replace("## 0.2.0", "## 0.3.0\n\n- Removed `rule.gone`: taken out. From assent#20.\n"
+                               "- Removed `rule.left`: taken out. From assent#20.\n\n## 0.2.0", 1)
+        rules = (self.RULES.replace("Retired in core 0.1.0: it read `rule.learnings`.", "Retired in core 0.1.0: it read `rule.left`.")
+                 .replace("A paragraph after the list, naming rule.learnings.", "A paragraph after the list, naming [rule.gone](x#rule.gone)."))
+        self.project(core="0.3.0", log=log, rules=rules)
+        got = "\n".join(self.listed())
+        local = ("# Local workflow\n\nCore: 0.1.0, the copy beside this file.\n\n## Settings\n\n" + self.SETTINGS
+                 + "\n## 1. Take the issue\n\n" + rules).split("\n")
+        for key in ("rule.gone", "rule.left"):
+            n = next(i for i, line in enumerate(local, 1) if key in line)
+            self.assertIn(f"- line {n} of {LOCAL} names {key}, removed in 0.3.0.", got)
+            self.assertNotIn(f"- {key}, removed in 0.3.0: no local rule names it.", got)
+
+    def test_the_owners_screen_says_the_agent_names_the_removed_rules(self):
+        # #134: what the agent then does, on the owner's screen, names the removed rules the note names.
+        log = self.LOG.replace("## 0.2.0", "## 0.3.0\n\n- Removed `rule.gone`: taken out. From assent#20.\n\n## 0.2.0", 1)
+        self.project(core="0.3.0", log=log)
+        self.run_hook()
+        self.assertIn("names 1 rule the core removed", self.answer.get("systemMessage", ""))
+        self.project(core="0.3.0", log=log, rules="", settings="")
+        self.run_hook()
+        screen = self.answer.get("systemMessage", "")
+        self.assertIn("names 1 rule the core removed, and raises the version in", screen)
+
     def test_a_stamp_with_a_background_line_alone_names_no_rule(self):
         # #61: the core's first four-number version changes no rule; the update check lists none, though a
         # local rule names the key its Background line names.
@@ -1675,8 +1724,8 @@ class UpdateCheck(unittest.TestCase):
         self.assertLess(len(out), 10000)
         got = self.listed()
         self.assertGreater(len(got), 3)
-        self.assertEqual(got[-1], f"- and {25 - (len(got) - 2)} more local rules name keys this core touched; the "
-                                  "changelog's lines newer than 0.1.0 name them.")
+        self.assertEqual(got[-1], f"- and {25 - (len(got) - 2)} more local rules name keys this core touched, or rules "
+                                  "it removed; the changelog's lines newer than 0.1.0 name them.")
         self.assertEqual(got[1], "- localrule.100.many names " + "; ".join(f"rule.{'k' * 60}{n}, changed in 0.2.0"
                                                                          for n in range(20)) + ".")
 
@@ -1901,12 +1950,14 @@ class Removed(unittest.TestCase):
                     self.assertNotIn(gone, text)
 
     def test_the_core_describes_no_permission_check(self):
-        """T7: the core describes no agent's permission check, and the gate setting is retired."""
+        """T7: the core describes no agent's permission check, and the gate setting is gone (#134)."""
         with open(os.path.join(ROOT, "plugin/core/WORKFLOW.md"), encoding="utf-8") as f:
             text = f.read()
         self.assertNotIn("permission check", text)
         self.assertNotIn("auto-mode", text)
-        self.assertIn("**setting.gates:** Retired in core 0.9.0", text)
+        self.assertNotIn('<a id="setting.gates">', text)
+        with open(os.path.join(ROOT, "plugin/core/CHANGES.md"), encoding="utf-8") as f:
+            self.assertIn("- Removed `setting.gates`: ", f.read())
 
 
 class ThisRepository(unittest.TestCase):

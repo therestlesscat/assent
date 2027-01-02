@@ -47,10 +47,12 @@ NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 # The update check (#5): the local workflow's `Core:` line, a changelog line it reads, a key and its left edge.
 HEADER = re.compile(r"^Core: ([0-9]+(?:\.[0-9]+)*)\b")
 SECTION = re.compile(r"^## ([0-9]+(?:\.[0-9]+)*)\b")
-CHANGE = re.compile(r"^(?:- )?(Added|Changed|Retired) ")
+CHANGE = re.compile(r"^(?:- )?(Added|Changed|Retired|Removed) ")  # Removed: a key deleted from the core (#134)
 KEY = re.compile(r"(?<![\w.])((?:rule|setting|adapter)\.[a-z0-9]+(?:\.[a-z0-9]+)*)")
 ISSUE = re.compile(r"assent#([0-9]+)\b")
 PROPOSED = re.compile(r"Proposed for core: (?:assent|reverse-ponytail)#([0-9]+)\b")
+# A Removed line for an entry the core had retired already (#134): a project checked since has nothing to do for it.
+RETIRED_BEFORE = re.compile(r"^(?:- )?Removed `((?:rule|setting|adapter)\.[a-z0-9.]+)`: retired in core ([0-9]+(?:\.[0-9]+)*)\b", re.M)
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 RULE = re.compile(r'^- <a id="(localrule\.[a-z0-9.]+)"></a>\*\*[^*]*\*\*\s*(.*)$')
 LINK = re.compile(r"\[([^\]]*)\]\(")
@@ -283,7 +285,7 @@ def replace_copy(codex, setup):
 
 
 def changed_keys(changelog, header, core):
-    """{key: [(verb, version)]} and {issue: version} of the changelog's Added, Changed and Retired lines in its
+    """{key: [(verb, version)]} and {issue: version} of the changelog's Added, Changed, Retired and Removed lines in its
     sections newer than `header` and not newer than `core`; Background lines are not read."""
     keys, issues, at, fenced = {}, {}, None, False
     for line in changelog.split("\n"):
@@ -354,15 +356,19 @@ def lacking_formats():
 def next_step(pending, behind, codex):
     """What finishes an update of the core, for the owner (#111): what happened, the command to type, and what the agent
     then does. `pending` is uncommitted()'s answer; `behind`, where the local workflow was last checked against an older core, is
-    (that core, this one, how many local rules may need a change). None where nothing is left to do."""
+    (that core, this one, how many local rules may need a change, how many rules the core removed it names). None where
+    nothing is left to do."""
     lacking = lacking_formats()
     level = not behind and not (pending and pending[0])  # nothing of an update is left, but maybe what it would have added
     if level and (pending or not lacking):
         return pending and f"the core's copy, {FOLDER}/, has changes that are not committed yet. Commit them, or ask the agent to."
     does = []
+    removed = behind[3] if behind and len(behind) > 3 else 0  # #134
     if behind and behind[2]:
         does.append(f"asks you about {behind[2]} local rule{'s' if behind[2] > 1 else ''} that may need a change")
-    elif behind:
+    if removed:
+        does.append(f"names {removed} rule{'s' if removed > 1 else ''} the core removed")
+    if behind and not behind[2]:
         does.append(f"raises the version in {LOCAL}, as no local rule names what changed")
     mine = json_object(COMMITTED) if os.path.isfile(COMMITTED) else None  # with none, or a broken one, setup is what is left
     adds = [f"adds the default reviewers to {COMMITTED}"] if mine is not None and "reviews" not in mine else []  # #122
@@ -418,9 +424,10 @@ def update_check(room):
         return [f"{log}, the core's changelog, is missing, so the local rules core {have} may have made stale since "
                 f"{header} cannot be listed."], None
     keys, issues = changed_keys(changelog, header, have)
-    found = []
+    found, local_keys = [], set()
     for name, body in local_items(local):
         parts = []
+        local_keys.update(m.group(1) for m in KEY.finditer(body))
         named = [k for k in dict.fromkeys(m.group(1) for m in KEY.finditer(body)) if k in keys]
         for k in named:
             at = {}
@@ -434,20 +441,47 @@ def update_check(room):
                 parts.append(f"was proposed as assent#{n}, which {issues[n]} took in")
         if parts:
             found.append(f"- {name} " + "; and ".join(parts) + ".")
+    # #134: a rule the core removed that no local rule names is named too, by the line of the local workflow that names it
+    # where one outside its rules does, as the update's key check reads every line; but not one the core had retired by
+    # the `Core:` line.
+    settled = {m.group(1) for m in RETIRED_BEFORE.finditer(changelog) if not newer(m.group(2), header)}
+    at, fenced = {}, False
+    for n, line in enumerate(local.split("\n"), 1):
+        if FENCE.match(line):
+            fenced = not fenced
+        elif not fenced:
+            for m in KEY.finditer(line):
+                at.setdefault(m.group(1), n)
+    gone = []
+    for k, vs in keys.items():
+        if any(verb == "removed" for verb, _ in vs) and k not in local_keys and k not in settled:
+            v = " and ".join(v for verb, v in vs if verb == "removed")
+            gone.append(f"- line {at[k]} of {LOCAL} names {k}, removed in {v}." if k in at else
+                        f"- {k}, removed in {v}: no local rule names it.")
     head = (f"this project's local workflow was last checked against core {header}, and the core is {have}. ")
-    behind = (header, have, len(found))
-    if not found:
+    behind = (header, have, len(found), len(gone))
+    if gone:
+        tell = ("name to the owner each rule below that the core removed and no local rule names, with its changelog line, "
+                "as rule.coreupdate says. ")
+        head += (f"Before any other work, read rule.coreupdate in {core}, then "
+                 + ("put each local rule below to the owner as it says: as remove, keep or reword, with the changelog line "
+                    "that named it. Offer remove only where you can say when the local rule is needed and where the core says "
+                    "it at that moment, and say both. Also " if found else "") + tell
+                 + f"Then raise its `Core:` line to {have} on the owner's yes.")
+        found += gone
+    elif not found:
         return [head + f"No local rule names what changed: raise its `Core:` line to {have} on the owner's yes "
                 "(rule.coreupdate)."], behind
-    head += (f"Before any other work, read rule.coreupdate in {core}, then put each local rule below to the owner as it says: "
-             "as remove, keep or reword, with the changelog line that named it. Offer remove only where you can say when "
-             "the local rule is needed and where the core says it at that moment, and say both. Then raise its `Core:` "
-             f"line to {have} on the owner's yes.")
+    else:
+        head += (f"Before any other work, read rule.coreupdate in {core}, then put each local rule below to the owner as it says: "
+                 "as remove, keep or reword, with the changelog line that named it. Offer remove only where you can say when "
+                 "the local rule is needed and where the core says it at that moment, and say both. Then raise its `Core:` "
+                 f"line to {have} on the owner's yes.")
     lines, used = [], len(head) + 20
     for i, line in enumerate(found):
         more = len(found) - i - 1
-        tail = (f"\n- and {len(found) - i} more local rules name keys this core touched; the changelog's lines newer "
-                f"than {header} name them.")
+        tail = (f"\n- and {len(found) - i} more local rules name keys this core touched, or rules it removed; the changelog's "
+                f"lines newer than {header} name them.")
         if used + len(line) + 1 + (len(tail) if more else 0) > room:
             lines.append(tail.lstrip("\n"))
             break

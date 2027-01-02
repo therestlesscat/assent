@@ -75,6 +75,19 @@ class UpdateCore(unittest.TestCase):
         self.assertIn("Where the `Core:` line or `CHANGES.md` is missing, the rules cannot be listed", SKILL)
         self.assertIn("raise no line until then", SKILL)
 
+    def test_it_runs_the_key_check_before_its_commit_and_names_removed_keys_as_code(self):  # #134
+        step = SKILL.split("\n5. ", 1)[1].split("\n6. ", 1)[0]
+        self.assertIn('`"${CLAUDE_PLUGIN_ROOT}/scripts/check-keys"`, with no `bash` or `sh` before it', step)
+        self.assertIn('"<plugin>/hooks/run.ps1" check-keys`', step)
+        self.assertLess(step.index("check-keys"), step.index("prepare one commit"))
+        self.assertIn("A local rule kept or reworded names a removed key as code, not as a link.", SKILL)
+        self.assertIn("Pass on what it says: a local rule that links a key the core removed goes back to step 2.", step)
+        core = open(os.path.join(ROOT, "plugin", "core", "WORKFLOW.md"), encoding="utf-8").read()
+        self.assertIn("A rule the newer core removed that no local rule names is named to the owner too, with its "
+                      "changelog line; a local rule kept or reworded names a removed key as code, not as a link.", core)
+        self.assertIn("so is a removed rule, setting or adapter of the core, which a text that still names it names as "
+                      "code, but a changelog or a backgrounds file, which keep their links as history.", core)
+
     def test_setup_and_the_readme_name_it_and_the_hook_names_only_commands_there_are(self):
         for text in (read(SKILLS, "setup", "SKILL.md"), read(ROOT, "README.md")):
             self.assertIn("`/assent:update-core`", text)
